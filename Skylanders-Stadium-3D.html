@@ -459,6 +459,25 @@ const FLAVOR = {
   'Rip Tide':['Wave Cutter','Anchor Hook','Tidal Slash','Kraken Swipe'],
   'Punk Shock':['Eel Shock','Electric Eel','Thunder Flip','Voltage Splash'],
   'Déjà Vu':['Space-Time Shots','Past Selves','Time Shift','Warp Field'],
+  'Boom Jet':['Fireball Punch','Rocket Uppercut','Bombardment','Sky Rocket'],
+  'Free Ranger':['Tornado Fist','Gust Blast','Storm Front','Twister Strike'],
+  'Rubble Rouser':['Rock Slam','Boulder Toss','Earthquake','Rock Titan'],
+  'Doom Stone':['Stone Fist','Pebble Spit','Rock Wall','Boulder Crush'],
+  'Blast Zone':['Bomb Toss','Missile Frenzy','Bombing Run','Mega Bomb'],
+  'Fire Kraken':['Flame Whip','Fire Slash','Blazing Whip','Inferno Lash'],
+  'Stink Bomb':['Skunk Stench','Stink Cloud','Gas Attack','Foul Blast'],
+  'Grilla Drilla':['Drill Punch','Tunnel Ram','Bore Blast','Mega Drill'],
+  'Hoot Loop':['Wing Swat','Time Warp','Chrono Blast','Time Stop'],
+  'Trap Shadow':['Shadow Slash','Smoke Bomb','Shadow Strike','Dark Vanish'],
+  'Magna Charge':['Magnet Punch','Magnet Ball','Magno-Claw','Mega Magnet'],
+  'Spy Rise':['Spy Slash','Sneak Attack','Cloak Strike','Spy Vanish'],
+  'Night Shift':['Night Blade','Shadow Bolt','Dark Beam','Eclipse Slash'],
+  'Rattle Shake':['Cactus Slash','Rattle Blast','Poison Spines','Viper Strike'],
+  'Freeze Blade':['Ice Slash','Frost Blade','Ice Storm','Frozen Slice'],
+  'Wash Buckler':['Anchor Swing','Harpoon Toss','Tidal Wave','Anchor Drop'],
+  'Glumshanks':['Mace Swing','Shield Bash','Trickery','Master Scheme'],
+  'Dragon Hunter':['Crossbow Bolt','Bolt Volley','Dragon Spear','Spear Strike'],
+  'Chill Bill':['Ice Blast','Chilling Roar','Frost Bite','Deep Freeze'],
 };
 
 /* ---------- raw roster ----------
@@ -489,7 +508,7 @@ const RAW = [
 ["Slam Bam",15,E.WATER,0x0,'SA'],["Spyro",16,E.FIRE,0x0,'SA'],["Voodood",17,E.MAGIC,0x0,'SA'],
 ["Double Trouble",18,E.TECH,0x0,'SA'],["Trigger Happy",19,E.TECH,0x0,'SA'],["Drobot",20,E.TECH,0x0,'SA'],
 ["Drill Sergeant",21,E.EARTH,0x0,'SA'],["Boomer",22,E.TECH,0x0,'SA'],["Wrecking Ball",23,E.TECH,0x0,'SA'],
-["Camo",24,E.TECH,0x0,'SA'],["Zook",25,E.TECH,0x0,'SA'],["Stealth Elf",26,E.LIFE,0x0,'SA'],
+["Camo",24,E.LIFE,0x0,'SA'],["Zook",25,E.TECH,0x0,'SA'],["Stealth Elf",26,E.LIFE,0x0,'SA'],
 ["Stump Smash",27,E.LIFE,0x0,'SA'],["Dark Spyro",28,E.DARK,0x0,'SA'],["Hex",29,E.MAGIC,0x0,'SA'],
 ["Chop Chop",30,E.UNDEAD,0x0,'SA'],["Ghost Roaster",31,E.UNDEAD,0x0,'SA'],["Cynder",32,E.AIR,0x0,'SA'],
 ["Jet-Vac",100,E.AIR,0x0,'SG',{giant:'1'}],["Swarm",101,E.LIGHT,0x0,'SG',{giant:'1'}],["Crusher",102,E.EARTH,0x0,'SG',{giant:'1'}],
@@ -497,34 +516,34 @@ const RAW = [
 ["Chill",106,E.WATER,0x0,'SG',{giant:'1'}],["Thumpback",107,E.WATER,0x0,'SG',{giant:'1'}],["Pop Fizz",108,E.MAGIC,0x0,'SG',{giant:'1'}],
 ["Ninjini",109,E.MAGIC,0x0,'SG',{giant:'1'}],["Bouncer",110,E.TECH,0x0,'SG',{giant:'1'}],["Sprocket",111,E.TECH,0x0,'SG',{giant:'1'}],
 ["Tree Rex",112,E.LIFE,0x0,'SG',{giant:'1'}],["Shroomboom",113,E.LIFE,0x0,'SG',{giant:'1'}],["Eye-Brawl",114,E.UNDEAD,0x0,'SG',{giant:'1'}],
-["Fright Rider",115,E.UNDEAD,0x0,'SG',{giant:'1'}],["Gusto",450,E.AIR,0x100,'TT'],["Thunderbolt",451,E.TECH,0x100,'TT'],
-["Fling Kong",452,E.EARTH,0x100,'TT'],["Blades",453,E.AIR,0x100,'TT'],["Wallop",454,E.WATER,0x100,'TT'],
+["Fright Rider",115,E.UNDEAD,0x0,'SG',{giant:'1'}],["Gusto",450,E.AIR,0x100,'TT'],["Thunderbolt",451,E.AIR,0x100,'TT'],
+["Fling Kong",452,E.EARTH,0x100,'TT'],["Blades",453,E.AIR,0x100,'TT'],["Wallop",454,E.EARTH,0x100,'TT'],
 ["Head Rush",455,E.EARTH,0x100,'TT'],["Fist Bump",456,E.EARTH,0x100,'TT'],["Rocky Roll",457,E.EARTH,0x100,'TT'],
 ["Wildfire",458,E.FIRE,0x100,'TT'],["Ka-Boom",459,E.FIRE,0x100,'TT'],["Trail Blazer",460,E.FIRE,0x100,'TT'],
-["Torch",461,E.FIRE,0x100,'TT'],["Snap Shot",462,E.WATER,0x100,'TT'],["Lob-Star",463,E.TECH,0x100,'TT'],
-["Flip Wreck",464,E.WATER,0x100,'TT'],["Echo",465,E.TECH,0x100,'TT'],["Blastermind",466,E.MAGIC,0x100,'TT'],
+["Torch",461,E.FIRE,0x100,'TT'],["Snap Shot",462,E.WATER,0x100,'TT'],["Lob-Star",463,E.WATER,0x100,'TT'],
+["Flip Wreck",464,E.WATER,0x100,'TT'],["Echo",465,E.WATER,0x100,'TT'],["Blastermind",466,E.MAGIC,0x100,'TT'],
 ["Enigma",467,E.MAGIC,0x100,'TT'],["Déjà Vu",468,E.MAGIC,0x100,'TT'],["Cobra Cadabra",469,E.MAGIC,0x100,'TT'],
 ["Jawbreaker",470,E.EARTH,0x100,'TT'],["Gearshift",471,E.TECH,0x100,'TT'],["Chopper",472,E.TECH,0x100,'TT'],
 ["Tread Head",473,E.TECH,0x100,'TT'],["Bushwhack",474,E.LIFE,0x100,'TT'],["Tuff Luck",475,E.LIFE,0x100,'TT'],
 ["Food Fight",476,E.LIFE,0x100,'TT'],["High Five",477,E.LIFE,0x100,'TT'],["Krypt King",478,E.UNDEAD,0x100,'TT'],
-["Short Cut",479,E.EARTH,0x100,'TT'],["Bat Spin",480,E.AIR,0x100,'TT'],["Funny Bone",481,E.UNDEAD,0x100,'TT'],
+["Short Cut",479,E.UNDEAD,0x100,'TT'],["Bat Spin",480,E.UNDEAD,0x100,'TT'],["Funny Bone",481,E.UNDEAD,0x100,'TT'],
 ["Knight Light",482,E.LIGHT,0x100,'TT'],["Spotlight",483,E.LIGHT,0x100,'TT'],["Knight Mare",484,E.DARK,0x100,'TT'],
 ["Blackout",485,E.DARK,0x100,'TT'],["Bop",502,E.EARTH,0x100,'TT',{mini:'1'}],["Spry",503,E.AIR,0x100,'TT',{mini:'1'}],
 ["Hijinx",504,E.UNDEAD,0x100,'TT',{mini:'1'}],["Terrabite",505,E.EARTH,0x100,'TT',{mini:'1'}],["Breeze",506,E.AIR,0x100,'TT',{mini:'1'}],
-["Weeruptor",507,E.FIRE,0x100,'TT',{mini:'1'}],["Pet-Vac",508,E.AIR,0x100,'TT',{mini:'1'}],["Small Fry",509,E.TECH,0x100,'TT',{mini:'1'}],
+["Weeruptor",507,E.FIRE,0x100,'TT',{mini:'1'}],["Pet-Vac",508,E.AIR,0x100,'TT',{mini:'1'}],["Small Fry",509,E.FIRE,0x100,'TT',{mini:'1'}],
 ["Drobit",510,E.TECH,0x100,'TT',{mini:'1'}],["Gill Runt",514,E.WATER,0x200,'TT',{mini:'1'}],["Trigger Snappy",519,E.TECH,0x200,'TT',{mini:'1'}],
-["Whisper Elf",526,E.LIFE,0x200,'TT',{mini:'1'}],["Barkley",540,E.LIFE,0x200,'TT',{mini:'1'}],["Thumpling",541,E.LIFE,0x200,'TT',{mini:'1'}],
+["Whisper Elf",526,E.LIFE,0x200,'TT',{mini:'1'}],["Barkley",540,E.LIFE,0x200,'TT',{mini:'1'}],["Thumpling",541,E.WATER,0x200,'TT',{mini:'1'}],
 ["Mini-Jini",542,E.MAGIC,0x200,'TT',{mini:'1'}],["Eye-Small",543,E.UNDEAD,0x200,'TT',{mini:'1'}],["King Pen",601,E.WATER,0x200,'IM',{sensei:'1'}],
 ["Tri-Tip",602,E.TECH,0x200,'IM',{sensei:'1'}],["Chopscotch",603,E.UNDEAD,0x200,'IM',{sensei:'1'}],["Boom Bloom",604,E.LIFE,0x200,'IM',{sensei:'1'}],
-["Pit Boss",605,E.TECH,0x200,'IM',{sensei:'1'}],["Barbella",606,E.LIFE,0x200,'IM',{sensei:'1'}],["Air Strike",607,E.AIR,0x200,'IM',{sensei:'1'}],
-["Ember",608,E.FIRE,0x200,'IM',{sensei:'1'}],["Ambush",609,E.DARK,0x200,'IM',{sensei:'1'}],["Dr. Krankcase",610,E.TECH,0x200,'IM',{sensei:'1'}],
+["Pit Boss",605,E.UNDEAD,0x200,'IM',{sensei:'1'}],["Barbella",606,E.EARTH,0x200,'IM',{sensei:'1'}],["Air Strike",607,E.AIR,0x200,'IM',{sensei:'1'}],
+["Ember",608,E.FIRE,0x200,'IM',{sensei:'1'}],["Ambush",609,E.LIFE,0x200,'IM',{sensei:'1'}],["Dr. Krankcase",610,E.TECH,0x200,'IM',{sensei:'1'}],
 ["Hood Sickle",611,E.UNDEAD,0x200,'IM',{sensei:'1'}],["Tae Kwon Crow",612,E.FIRE,0x200,'IM',{sensei:'1'}],["Golden Queen",613,E.EARTH,0x200,'IM',{sensei:'1'}],
-["Wolfgang",614,E.DARK,0x200,'IM',{sensei:'1'}],["Pain-Yatta",615,E.LIFE,0x200,'IM',{sensei:'1'}],["Mysticat",616,E.DARK,0x200,'IM',{sensei:'1'}],
-["Starcast",617,E.LIGHT,0x200,'IM',{sensei:'1'}],["Buckshot",618,E.UNDEAD,0x200,'IM',{sensei:'1'}],["Aurora",619,E.LIGHT,0x200,'IM',{sensei:'1'}],
+["Wolfgang",614,E.DARK,0x200,'IM',{sensei:'1'}],["Pain-Yatta",615,E.MAGIC,0x200,'IM',{sensei:'1'}],["Mysticat",616,E.MAGIC,0x200,'IM',{sensei:'1'}],
+["Starcast",617,E.DARK,0x200,'IM',{sensei:'1'}],["Buckshot",618,E.MAGIC,0x200,'IM',{sensei:'1'}],["Aurora",619,E.LIGHT,0x200,'IM',{sensei:'1'}],
 ["Flare Wolf",620,E.FIRE,0x200,'IM',{sensei:'1'}],["Chompy Mage",621,E.LIFE,0x200,'IM',{sensei:'1'}],["Bad Juju",622,E.UNDEAD,0x200,'IM',{sensei:'1'}],
-["Grave Clobber",623,E.EARTH,0x200,'IM',{sensei:'1'}],["Blaster-Tron",624,E.TECH,0x200,'IM',{sensei:'1'}],["Ro-Bow",625,E.TECH,0x200,'IM',{sensei:'1'}],
+["Grave Clobber",623,E.EARTH,0x200,'IM',{sensei:'1'}],["Blaster-Tron",624,E.LIGHT,0x200,'IM',{sensei:'1'}],["Ro-Bow",625,E.TECH,0x200,'IM',{sensei:'1'}],
 ["Chain Reaction",626,E.TECH,0x200,'IM',{sensei:'1'}],["Kaos",627,E.DARK,0x200,'IM',{sensei:'1'}],["Wild Storm",628,E.AIR,0x200,'IM',{sensei:'1'}],
-["Tidepool",629,E.WATER,0x200,'IM',{sensei:'1'}],["Crash Bandicoot",630,E.TECH,0x200,'IM',{sensei:'1'}],["Dr. Neo Cortex",631,E.TECH,0x200,'IM',{sensei:'1'}],
+["Tidepool",629,E.WATER,0x200,'IM',{sensei:'1'}],["Crash Bandicoot",630,E.LIFE,0x200,'IM',{sensei:'1'}],["Dr. Neo Cortex",631,E.TECH,0x200,'IM',{sensei:'1'}],
 ["Goldie",632,E.MAGIC,0x200,'IM',{mini:'1',sensei:'1'}],["Scratch",3000,E.LIFE,0xB00,'SF',{swap:'Top'}],["Pop Thorn",3001,E.AIR,0xB00,'SF',{swap:'Top'}],
 ["Slobber Tooth",3002,E.EARTH,0xB00,'SF',{swap:'Top'}],["Scorp",3003,E.UNDEAD,0xB00,'SF',{swap:'Top'}],["Fryno",3004,E.FIRE,0xB00,'SF',{swap:'Top'}],
 ["Smolderdash",3005,E.FIRE,0xB00,'SF',{swap:'Top'}],["Bumble Blast",3006,E.LIFE,0xB00,'SF',{swap:'Top'}],["Zoo Lou",3007,E.LIFE,0xB00,'SF',{swap:'Top'}],
@@ -547,13 +566,13 @@ const RAW = [
 ["Magna Charge",1010,E.TECH,0x300,'SF',{swap:'Bottom'}],["Spy Rise",1011,E.WATER,0x300,'SF',{swap:'Bottom'}],
 ["Night Shift",1012,E.DARK,0x300,'SF',{swap:'Bottom'}],["Rattle Shake",1013,E.UNDEAD,0x300,'SF',{swap:'Bottom'}],
 ["Freeze Blade",1014,E.WATER,0x300,'SF',{swap:'Bottom'}],["Wash Buckler",1015,E.WATER,0x300,'SF',{swap:'Bottom'}],
-["Fiesta",3400,E.LIFE,0xD00,'SC',{supercharger:'1'}],["High Volt",3401,E.AIR,0xD00,'SC',{supercharger:'1'}],
+["Fiesta",3400,E.UNDEAD,0xD00,'SC',{supercharger:'1'}],["High Volt",3401,E.TECH,0xD00,'SC',{supercharger:'1'}],
 ["Splat",3402,E.MAGIC,0xD00,'SC',{supercharger:'1'}],["Stormblade",3406,E.AIR,0xD00,'SC',{supercharger:'1'}],["Smash Hit",3411,E.EARTH,0xD00,'SC',{supercharger:'1'}],
 ["Spitfire",3412,E.FIRE,0xD00,'SC',{supercharger:'1'}],["Hurricane Jet-Vac",3413,E.AIR,0xD00,'SC',{supercharger:'1'}],["Double Dare Trigger Happy",3414,E.TECH,0xD00,'SC',{supercharger:'1'}],
 ["Super Shot Stealth Elf",3415,E.LIFE,0xD00,'SC',{supercharger:'1'}],["Shark Shooter Terrafin",3416,E.EARTH,0xD00,'SC',{supercharger:'1'}],["Bone Bash Roller Brawl",3417,E.UNDEAD,0xD00,'SC',{supercharger:'1'}],
 ["Big Bubble Pop Fizz",3420,E.MAGIC,0xD00,'SC',{supercharger:'1'}],["Lava Lance Eruptor",3421,E.FIRE,0xD00,'SC',{supercharger:'1'}],["Deep Dive Gill Grunt",3422,E.WATER,0xD00,'SC',{supercharger:'1'}],
 ["Turbo Charge Donkey Kong",3423,E.EARTH,0xD00,'SC',{supercharger:'1'}],["Hammer Slam Bowser",3424,E.FIRE,0xD00,'SC',{supercharger:'1'}],["Dive-Clops",3425,E.WATER,0xD00,'SC',{supercharger:'1'}],
-["Astroblast",3426,E.TECH,0xD00,'SC',{supercharger:'1'}],["Nightfall",3427,E.DARK,0xD00,'SC',{supercharger:'1'}],["Thrillipede",3428,E.LIFE,0xD00,'SC',{supercharger:'1'}],
+["Astroblast",3426,E.LIGHT,0xD00,'SC',{supercharger:'1'}],["Nightfall",3427,E.DARK,0xD00,'SC',{supercharger:'1'}],["Thrillipede",3428,E.WATER,0xD00,'SC',{supercharger:'1'}],
 // Trap capture tags: real tags carry the trap ELEMENT as charID (210 Magic,
 // 211 Water, 212 Air, 213 Undead, 214 Tech, 215 Fire, 216 Earth, 217 Life,
 // 218 Dark, 219 Light, 220 Kaos) with byte1=0x00; the captured villain is
@@ -563,7 +582,7 @@ const RAW = [
 ["Mesmeralda",210,E.MAGIC,0x0,'TT',{trap:'1'}],["Captain Frightbeard",211,E.WATER,0x0,'TT',{trap:'1'}],["Spellslamzer",210,E.MAGIC,0x0,'TT',{trap:'1'}],
 ["The Gulper",213,E.UNDEAD,0x0,'TT',{trap:'1'}],["Noodles",217,E.LIFE,0x0,'TT',{trap:'1'}],
 ["Wolfgang",218,E.DARK,0x0,'TT',{trap:'1'}],["Hood Sickle",213,E.UNDEAD,0x0,'TT',{trap:'1'}],["Bad Juju",213,E.UNDEAD,0x0,'TT',{trap:'1'}],
-["Glumshanks",214,E.TECH,0x0,'TT',{trap:'1'}],["Dragon Hunter",216,E.EARTH,0x0,'TT',{trap:'1'}],["Chompy Mage",217,E.LIFE,0x0,'TT',{trap:'1'}],
+["Glumshanks",214,E.MAGIC,0x0,'TT',{trap:'1'}],["Dragon Hunter",216,E.EARTH,0x0,'TT',{trap:'1'}],["Chompy Mage",217,E.LIFE,0x0,'TT',{trap:'1'}],
 ["Dr. Krankcase",214,E.TECH,0x0,'TT',{trap:'1'}],["Pain-Yatta",217,E.LIFE,0x0,'TT',{trap:'1'}],["Golden Queen",216,E.EARTH,0x0,'TT',{trap:'1'}],
 ["Chill Bill",211,E.WATER,0x0,'TT',{trap:'1'}],["Kaos",220,E.DARK,0x0,'TT',{trap:'1'}]
 ];
@@ -576,7 +595,7 @@ const TRAP_VILLAIN_BYTES = {
   25:'The Gulper', 26:'Noodles', 27:'Kaos',
 };
 const EXTRA_VILLAINS = {
-  Glumshanks:{el:E.TECH,game:'TT',mini:0}, 'Dragon Hunter':{el:E.EARTH,game:'TT'},
+  Glumshanks:{el:E.MAGIC,game:'TT',mini:0}, 'Dragon Hunter':{el:E.EARTH,game:'TT'},
   'Broccoli Guy':{el:E.LIFE,game:'TT'}, Chill:{el:E.WATER,game:'SG'},
 };
 
@@ -642,26 +661,59 @@ const ART_MAP = {
   'Trail Blazer':'trail-blazer','Wallop':'wallop','Score Hound':'score-hound','Flashwing':'flashwing',
   'Swarm':'swarm','Crusher':'crusher','Ninjini':'ninjini','Fright Rider':'fright-rider','Eye-Brawl':'eye-brawl',
   'Bouncer':'bouncer','Jet-Vac':'jet-vac','Food Fight':'food-fight',
+  'Déjà Vu':'deja-vu',"Cap'n Cluck":'capn-cluck','Dr. Neo Cortex':'dr-neo-cortex',
+  'Hurricane Jet-Vac':'hurricane-jet-vac','Double Dare Trigger Happy':'double-dare-trigger-happy',
+  'Super Shot Stealth Elf':'super-shot-stealth-elf','Shark Shooter Terrafin':'shark-shooter-terrafin',
+  'Bone Bash Roller Brawl':'bone-bash-roller-brawl','Big Bubble Pop Fizz':'big-bubble-pop-fizz',
+  'Lava Lance Eruptor':'lava-lance-eruptor','Deep Dive Gill Grunt':'deep-dive-gill-grunt',
+  'Turbo Charge Donkey Kong':'turbo-charge-donkey-kong','Hammer Slam Bowser':'hammer-slam-bowser',
 };
+function slugify(n) {
+  return n.toLowerCase().replace(/é/g,'e').replace(/'/g,"").replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+}
+function figureSlug(name) {
+  return ART_MAP[name] || slugify(name);
+}
 const artCache = new Map(); // name -> Promise<HTMLImageElement|null>
 function figureArt(name) {
   if (artCache.has(name)) return artCache.get(name);
-  const slug = ART_MAP[name];
-  const src = (window.ART_DATA && window.ART_DATA[slug]) || null;
-  const p = src
-    ? new Promise(res => {
+  const p = new Promise(res => {
+    const fallback = () => {
+      // fall back to embedded ART_DATA (legacy 68-figure base64 set)
+      const slug = ART_MAP[name] || slugify(name);
+      const src = window.ART_DATA && window.ART_DATA[slug];
+      if (!src) return res(null);
+      const im2 = new Image();
+      im2.onload = () => res(im2);
+      im2.onerror = () => res(null);
+      im2.src = src;
+    };
+    // route through XHR->blob->objectURL when possible so the image stays
+    // canvas/texture-safe under file:// (plain file:// images taint canvases)
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', artUrl(name), true);
+    xhr.responseType = 'blob';
+    xhr.onload = () => {
+      if ((xhr.status === 0 || xhr.status === 200) && xhr.response) {
         const im = new Image();
         im.onload = () => res(im);
-        im.onerror = () => res(null);
-        im.src = src;
-      })
-    : Promise.resolve(null);
+        im.onerror = fallback;
+        im.src = URL.createObjectURL(xhr.response);
+      } else fallback();
+    };
+    xhr.onerror = () => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = fallback;
+      im.src = artUrl(name);
+    };
+    xhr.send();
+  });
   artCache.set(name, p);
   return p;
 }
 function artUrl(name) {
-  const slug = ART_MAP[name];
-  return (slug && window.ART_DATA && window.ART_DATA[slug]) || '';
+  return 'assets/figures/' + figureSlug(name) + '.png';
 }
 function artImgTag(name, cls) {
   const u = artUrl(name);
@@ -886,6 +938,41 @@ function blobToTex(blob, res) {
   im.src = u;
 }
 
+// Texture for 3D use: fetch as blob -> objectURL (works under file:// where a
+// plain file:// image would be rejected by WebGL as cross-origin). Falls back
+// to a direct image load when XHR is blocked (over http the XHR works anyway).
+function figureTex3D(name) {
+  return new Promise(res => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', artUrl(name), true);
+    xhr.responseType = 'blob';
+    xhr.onload = () => {
+      if ((xhr.status === 0 || xhr.status === 200) && xhr.response) blobToTex(xhr.response, res);
+      else res(null);
+    };
+    xhr.onerror = () => embeddedTex3D(name, res);
+    xhr.send();
+  });
+}
+
+// embedded base64 art (assets/art_data.js) — data URIs are same-origin so
+// WebGL accepts them even under file://
+function embeddedTex3D(name, res) {
+  const slug = ART_MAP[name] || slugify(name);
+  const src = window.ART_DATA && window.ART_DATA[slug];
+  if (!src) return res(null);
+  const im = new Image();
+  im.onload = () => {
+    const t = new THREE.Texture(im);
+    t.needsUpdate = true;
+    t.anisotropy = 4;
+    t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
+    res(t);
+  };
+  im.onerror = () => res(null);
+  im.src = src;
+}
+
 function makeFallbackFigure(el) {
   // colored elemental golem when no art exists yet
   const g = new THREE.Group();
@@ -931,8 +1018,14 @@ async function createFighter3D(fighter, isAlly, slot) {
   try {
     const img = await figureArt(fighter.name);
     if (img && img.width) {
-      const tex = new THREE.Texture(img);
-      tex.needsUpdate = true;
+      // blob-backed texture so WebGL accepts it under file:// too
+      let tex = await figureTex3D(fighter.name);
+      if (!tex) {
+        const cv = document.createElement('canvas');
+        cv.width = img.width; cv.height = img.height;
+        cv.getContext('2d').drawImage(img, 0, 0);
+        tex = new THREE.CanvasTexture(cv);
+      }
       tex.anisotropy = 4;
       tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
       const ih = 2.6 * scale, aspect = img.width / img.height;
