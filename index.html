@@ -314,7 +314,6 @@ const FLAVOR = {
   'Echo':['Sonic Scream','Bat Wing','Soundwave','Canyon Echo'],
   'Blastermind':['Mind Blast','Psi Orb','Brain Storm','Psychic Doom'],
   'Enigma':['Rune Cast','Mystery Bolt','Puzzle Blast','Enigmax'],
-  'Déjà Vu':['Clock Punch','Time Warp','Rewind Slam','Time Loop'],
   'Cobra Cadabra':['Snake Staff','Cobra Fang','Conjurer Hex','Serpent Spell'],
   'Jawbreaker':['Candy Slam','Gum Blast','Jaw Drop','Sugar Crush'],
   'Gearshift':['Wrench Toss','Gear Grind','Shift Slam','Gearstorm'],
@@ -462,7 +461,24 @@ const FLAVOR = {
   'Déjà Vu':['Space-Time Shots','Past Selves','Time Shift','Warp Field'],
 };
 
-/* ---------- raw roster (same data as 2D version) ---------- */
+/* ---------- raw roster ----------
+   Character IDs and family bytes are the REAL NFC tag data read off physical
+   figures (decoded from Flipper Zero Mifare Classic dumps, block 1):
+     charId  = block1 bytes 0-1 little-endian (what the Portal of Power reports)
+     variant = block1 bytes 2-3 little-endian family byte:
+       0x0000 Spyro's Adventure core figures (cid 0-32), Giants (cid 100-115),
+             and Trap Team Trap Master minis (cid 502-510, byte1 also 0x01)
+       0x0100 Trap Team Trap Masters (cid 450-485: Gusto..Blackout)
+       0x0200 Trap Team sidekick minis (cid 514-543) and Imaginators Senseis
+             (cid 601-631: King Pen..Dr. Neo Cortex, + Goldie 632)
+       0x0300 Swap Force swapper BOTTOM halves (cid 1000-1015)
+       0x0700 Swap Force swapper TOP halves (cid 2000-2015)
+       0x0B00 Swap Force core figures (cid 3000-3015: Scratch..Punk Shock)
+       0x0D00 SuperChargers riders (cid 3400-3428) */
+/* Trap capture tags carry the TRAP ELEMENT as charId (210 Magic, 211 Water,
+   212 Air, 213 Undead, 214 Tech, 215 Fire, 216 Earth, 217 Life, 218 Dark,
+   219 Light, 220 Kaos) with byte1=0x00; the captured villain is identified
+   by a separate villain byte elsewhere on the tag. */
 const GAME_NAMES = { SA:"Spyro's Adventure", SG:'Giants', SF:'Swap Force', TT:'Trap Team', SC:'SuperChargers', IM:'Imaginators' };
 const RAW = [
 ["Whirlwind",0,E.AIR,0x0,'SA'],["Sonic Boom",1,E.AIR,0x0,'SA'],["Warnado",2,E.AIR,0x0,'SA'],
@@ -481,61 +497,75 @@ const RAW = [
 ["Chill",106,E.WATER,0x0,'SG',{giant:'1'}],["Thumpback",107,E.WATER,0x0,'SG',{giant:'1'}],["Pop Fizz",108,E.MAGIC,0x0,'SG',{giant:'1'}],
 ["Ninjini",109,E.MAGIC,0x0,'SG',{giant:'1'}],["Bouncer",110,E.TECH,0x0,'SG',{giant:'1'}],["Sprocket",111,E.TECH,0x0,'SG',{giant:'1'}],
 ["Tree Rex",112,E.LIFE,0x0,'SG',{giant:'1'}],["Shroomboom",113,E.LIFE,0x0,'SG',{giant:'1'}],["Eye-Brawl",114,E.UNDEAD,0x0,'SG',{giant:'1'}],
-["Fright Rider",115,E.UNDEAD,0x0,'SG',{giant:'1'}],["Gusto",194,E.AIR,0x100,'TT'],["Thunderbolt",195,E.TECH,0x100,'TT'],
-["Fling Kong",196,E.EARTH,0x100,'TT'],["Blades",197,E.AIR,0x100,'TT'],["Wallop",198,E.WATER,0x100,'TT'],
-["Head Rush",199,E.EARTH,0x100,'TT'],["Fist Bump",200,E.EARTH,0x100,'TT'],["Rocky Roll",201,E.EARTH,0x100,'TT'],
-["Wildfire",202,E.FIRE,0x100,'TT'],["Ka-Boom",203,E.FIRE,0x100,'TT'],["Trail Blazer",204,E.FIRE,0x100,'TT'],
-["Torch",205,E.FIRE,0x100,'TT'],["Snap Shot",206,E.WATER,0x100,'TT'],["Lob-Star",207,E.TECH,0x100,'TT'],
-["Flip Wreck",208,E.WATER,0x100,'TT'],["Echo",209,E.TECH,0x100,'TT'],["Blastermind",210,E.MAGIC,0x100,'TT'],
-["Enigma",211,E.MAGIC,0x100,'TT'],["Déjà Vu",212,E.MAGIC,0x100,'TT'],["Cobra Cadabra",213,E.MAGIC,0x100,'TT'],
-["Jawbreaker",214,E.EARTH,0x100,'TT'],["Gearshift",215,E.TECH,0x100,'TT'],["Chopper",216,E.TECH,0x100,'TT'],
-["Tread Head",217,E.TECH,0x100,'TT'],["Bushwhack",218,E.LIFE,0x100,'TT'],["Tuff Luck",219,E.LIFE,0x100,'TT'],
-["Food Fight",220,E.LIFE,0x100,'TT'],["High Five",221,E.LIFE,0x100,'TT'],["Krypt King",222,E.UNDEAD,0x100,'TT'],
-["Short Cut",223,E.EARTH,0x100,'TT'],["Bat Spin",224,E.AIR,0x100,'TT'],["Funny Bone",225,E.UNDEAD,0x100,'TT'],
-["Knight Light",226,E.LIGHT,0x100,'TT'],["Spotlight",227,E.LIGHT,0x100,'TT'],["Knight Mare",228,E.DARK,0x100,'TT'],
-["Blackout",229,E.DARK,0x100,'TT'],["Bop",246,E.AIR,0x100,'TT',{mini:'1'}],["Spry",247,E.AIR,0x100,'TT',{mini:'1'}],
-["Hijinx",248,E.UNDEAD,0x100,'TT',{mini:'1'}],["Terrabite",249,E.EARTH,0x100,'TT',{mini:'1'}],["Breeze",250,E.AIR,0x100,'TT',{mini:'1'}],
-["Weeruptor",251,E.FIRE,0x100,'TT',{mini:'1'}],["Pet-Vac",252,E.AIR,0x100,'TT',{mini:'1'}],["Small Fry",253,E.TECH,0x100,'TT',{mini:'1'}],
-["Drobit",254,E.TECH,0x100,'TT',{mini:'1'}],["Gill Runt",2,E.WATER,0x200,'TT',{mini:'1'}],["Trigger Snappy",7,E.TECH,0x200,'TT',{mini:'1'}],
-["Whisper Elf",14,E.LIFE,0x200,'TT',{mini:'1'}],["Barkley",28,E.LIFE,0x200,'TT',{mini:'1'}],["Thumpling",29,E.LIFE,0x200,'TT',{mini:'1'}],
-["Mini-Jini",30,E.MAGIC,0x200,'TT',{mini:'1'}],["Eye-Small",31,E.UNDEAD,0x200,'TT',{mini:'1'}],["King Pen",89,E.WATER,0x200,'IM',{sensei:'1'}],
-["Tri-Tip",90,E.EARTH,0x200,'IM',{sensei:'1'}],["Chopscotch",91,E.UNDEAD,0x200,'IM',{sensei:'1'}],["Boom Bloom",92,E.LIFE,0x200,'IM',{sensei:'1'}],
-["Pit Boss",93,E.TECH,0x200,'IM',{sensei:'1'}],["Barbella",94,E.LIFE,0x200,'IM',{sensei:'1'}],["Air Strike",95,E.AIR,0x200,'IM',{sensei:'1'}],
-["Ember",96,E.FIRE,0x200,'IM',{sensei:'1'}],["Ambush",97,E.DARK,0x200,'IM',{sensei:'1'}],["Dr. Krankcase",98,E.TECH,0x200,'IM',{sensei:'1'}],
-["Hood Sickle",99,E.UNDEAD,0x200,'IM',{sensei:'1'}],["Tae Kwon Crow",100,E.FIRE,0x200,'IM',{sensei:'1'}],["Golden Queen",101,E.EARTH,0x200,'IM',{sensei:'1'}],
-["Wolfgang",102,E.DARK,0x200,'IM',{sensei:'1'}],["Pain-Yatta",103,E.LIFE,0x200,'IM',{sensei:'1'}],["Mysticat",104,E.MAGIC,0x200,'IM',{sensei:'1'}],
-["Starcast",105,E.LIGHT,0x200,'IM',{sensei:'1'}],["Buckshot",106,E.UNDEAD,0x200,'IM',{sensei:'1'}],["Aurora",107,E.LIGHT,0x200,'IM',{sensei:'1'}],
-["Flare Wolf",108,E.FIRE,0x200,'IM',{sensei:'1'}],["Chompy Mage",109,E.LIFE,0x200,'IM',{sensei:'1'}],["Bad Juju",110,E.UNDEAD,0x200,'IM',{sensei:'1'}],
-["Grave Clobber",111,E.EARTH,0x200,'IM',{sensei:'1'}],["Blaster-Tron",112,E.TECH,0x200,'IM',{sensei:'1'}],["Ro-Bow",113,E.TECH,0x200,'IM',{sensei:'1'}],
-["Chain Reaction",114,E.FIRE,0x200,'IM',{sensei:'1'}],["Kaos",115,E.DARK,0x200,'IM',{sensei:'1'}],["Wild Storm",116,E.AIR,0x200,'IM',{sensei:'1'}],
-["Tidepool",117,E.WATER,0x200,'IM',{sensei:'1'}],["Crash Bandicoot",118,E.EARTH,0x200,'IM',{sensei:'1'}],["Dr. Neo Cortex",119,E.TECH,0x200,'IM',{sensei:'1'}],
-["Goldie",120,E.MAGIC,0x200,'IM',{mini:'1',sensei:'1'}],["Scratch",184,E.LIFE,0xB00,'SF',{swap:'Top'}],["Pop Thorn",185,E.AIR,0xB00,'SF',{swap:'Top'}],
-["Slobber Tooth",186,E.EARTH,0xB00,'SF',{swap:'Top'}],["Scorp",187,E.UNDEAD,0xB00,'SF',{swap:'Top'}],["Fryno",188,E.FIRE,0xB00,'SF',{swap:'Top'}],
-["Smolderdash",189,E.FIRE,0xB00,'SF',{swap:'Top'}],["Bumble Blast",190,E.LIFE,0xB00,'SF',{swap:'Top'}],["Zoo Lou",191,E.LIFE,0xB00,'SF',{swap:'Top'}],
-["Dune Bug",192,E.EARTH,0xB00,'SF',{swap:'Top'}],["Star Strike",193,E.MAGIC,0xB00,'SF',{swap:'Top'}],["Countdown",194,E.TECH,0xB00,'SF',{swap:'Top'}],
-["Wind-Up",195,E.TECH,0xB00,'SF',{swap:'Top'}],["Roller Brawl",196,E.UNDEAD,0xB00,'SF',{swap:'Top'}],["Grim Creeper",197,E.UNDEAD,0xB00,'SF',{swap:'Top'}],
-["Rip Tide",198,E.WATER,0xB00,'SF',{swap:'Top'}],["Punk Shock",199,E.WATER,0xB00,'SF',{swap:'Top'}],["Boom",208,E.FIRE,0x700,'SF',{swap:'Top'}],
-["Free",209,E.AIR,0x700,'SF',{swap:'Top'}],["Rubble",210,E.EARTH,0x700,'SF',{swap:'Top'}],["Doom",211,E.DARK,0x700,'SF',{swap:'Top'}],
-["Blast",212,E.TECH,0x700,'SF',{swap:'Top'}],["Fire",213,E.FIRE,0x700,'SF',{swap:'Top'}],["Stink",214,E.LIFE,0x700,'SF',{swap:'Top'}],
-["Grilla",215,E.LIFE,0x700,'SF',{swap:'Top'}],["Hoot",216,E.AIR,0x700,'SF',{swap:'Top'}],["Trap",217,E.UNDEAD,0x700,'SF',{swap:'Top'}],
-["Magna",218,E.TECH,0x700,'SF',{swap:'Top'}],["Spy",219,E.WATER,0x700,'SF',{swap:'Top'}],["Night",220,E.DARK,0x700,'SF',{swap:'Top'}],
-["Rattle",221,E.UNDEAD,0x700,'SF',{swap:'Top'}],["Freeze",222,E.WATER,0x700,'SF',{swap:'Top'}],["Wash",223,E.WATER,0x700,'SF',{swap:'Top'}],
-["Jet",232,E.AIR,0x300,'SF',{swap:'Bottom'}],["Ranger",233,E.LIFE,0x300,'SF',{swap:'Bottom'}],["Rouser",234,E.AIR,0x300,'SF',{swap:'Bottom'}],
-["Stone",235,E.EARTH,0x300,'SF',{swap:'Bottom'}],["Zone",236,E.TECH,0x300,'SF',{swap:'Bottom'}],["Kraken",237,E.WATER,0x300,'SF',{swap:'Bottom'}],
-["Bomb",238,E.FIRE,0x300,'SF',{swap:'Bottom'}],["Drilla",239,E.EARTH,0x300,'SF',{swap:'Bottom'}],["Loop",240,E.LIFE,0x300,'SF',{swap:'Bottom'}],
-["Shadow",241,E.DARK,0x300,'SF',{swap:'Bottom'}],["Charge",242,E.TECH,0x300,'SF',{swap:'Bottom'}],["Rise",243,E.WATER,0x300,'SF',{swap:'Bottom'}],
-["Shift",244,E.MAGIC,0x300,'SF',{swap:'Bottom'}],["Shake",245,E.EARTH,0x300,'SF',{swap:'Bottom'}],["Blade",246,E.AIR,0x300,'SF',{swap:'Bottom'}],
-["Buckler",247,E.LIGHT,0x300,'SF',{swap:'Bottom'}],["Fiesta",72,E.LIFE,0xD00,'SC',{supercharger:'1'}],["High Volt",73,E.AIR,0xD00,'SC',{supercharger:'1'}],
-["Splat",74,E.MAGIC,0xD00,'SC',{supercharger:'1'}],["Stormblade",78,E.AIR,0xD00,'SC',{supercharger:'1'}],["Smash Hit",83,E.EARTH,0xD00,'SC',{supercharger:'1'}],
-["Spitfire",84,E.FIRE,0xD00,'SC',{supercharger:'1'}],["Hurricane Jet-Vac",85,E.AIR,0xD00,'SC',{supercharger:'1'}],["Double Dare Trigger Happy",86,E.TECH,0xD00,'SC',{supercharger:'1'}],
-["Super Shot Stealth Elf",87,E.LIFE,0xD00,'SC',{supercharger:'1'}],["Shark Shooter Terrafin",88,E.EARTH,0xD00,'SC',{supercharger:'1'}],["Bone Bash Roller Brawl",89,E.UNDEAD,0xD00,'SC',{supercharger:'1'}],
-["Big Bubble Pop Fizz",92,E.MAGIC,0xD00,'SC',{supercharger:'1'}],["Lava Lance Eruptor",93,E.FIRE,0xD00,'SC',{supercharger:'1'}],["Deep Dive Gill Grunt",94,E.WATER,0xD00,'SC',{supercharger:'1'}],
-["Turbo Charge Donkey Kong",95,E.EARTH,0xD00,'SC',{supercharger:'1'}],["Hammer Slam Bowser",96,E.FIRE,0xD00,'SC',{supercharger:'1'}],["Dive-Clops",97,E.WATER,0xD00,'SC',{supercharger:'1'}],
-["Astroblast",98,E.TECH,0xD00,'SC',{supercharger:'1'}],["Nightfall",99,E.DARK,0xD00,'SC',{supercharger:'1'}],["Thrillipede",100,E.LIFE,0xD00,'SC',{supercharger:'1'}],
-["Chef Pepper Jack",201,E.FIRE,0x100,'TT',{trap:'1'}],["Stratosphere",202,E.AIR,0x100,'TT',{trap:'1'}],["Cap'n Cluck",203,E.AIR,0x100,'TT',{trap:'1'}],
-["Threatpack",204,E.TECH,0x100,'TT',{trap:'1'}],["Moneybone",205,E.UNDEAD,0x100,'TT',{trap:'1'}],["Broccoli Guy",206,E.LIFE,0x100,'TT',{trap:'1'}],
-["Mesmeralda",207,E.MAGIC,0x100,'TT',{trap:'1'}],["Captain Frightbeard",208,E.UNDEAD,0x100,'TT',{trap:'1'}],["Spellslamzer",209,E.MAGIC,0x100,'TT',{trap:'1'}],
-["The Gulper",210,E.UNDEAD,0x100,'TT',{trap:'1'}],["Noodles",211,E.UNDEAD,0x100,'TT',{trap:'1'}]
+["Fright Rider",115,E.UNDEAD,0x0,'SG',{giant:'1'}],["Gusto",450,E.AIR,0x100,'TT'],["Thunderbolt",451,E.TECH,0x100,'TT'],
+["Fling Kong",452,E.EARTH,0x100,'TT'],["Blades",453,E.AIR,0x100,'TT'],["Wallop",454,E.WATER,0x100,'TT'],
+["Head Rush",455,E.EARTH,0x100,'TT'],["Fist Bump",456,E.EARTH,0x100,'TT'],["Rocky Roll",457,E.EARTH,0x100,'TT'],
+["Wildfire",458,E.FIRE,0x100,'TT'],["Ka-Boom",459,E.FIRE,0x100,'TT'],["Trail Blazer",460,E.FIRE,0x100,'TT'],
+["Torch",461,E.FIRE,0x100,'TT'],["Snap Shot",462,E.WATER,0x100,'TT'],["Lob-Star",463,E.TECH,0x100,'TT'],
+["Flip Wreck",464,E.WATER,0x100,'TT'],["Echo",465,E.TECH,0x100,'TT'],["Blastermind",466,E.MAGIC,0x100,'TT'],
+["Enigma",467,E.MAGIC,0x100,'TT'],["Déjà Vu",468,E.MAGIC,0x100,'TT'],["Cobra Cadabra",469,E.MAGIC,0x100,'TT'],
+["Jawbreaker",470,E.EARTH,0x100,'TT'],["Gearshift",471,E.TECH,0x100,'TT'],["Chopper",472,E.TECH,0x100,'TT'],
+["Tread Head",473,E.TECH,0x100,'TT'],["Bushwhack",474,E.LIFE,0x100,'TT'],["Tuff Luck",475,E.LIFE,0x100,'TT'],
+["Food Fight",476,E.LIFE,0x100,'TT'],["High Five",477,E.LIFE,0x100,'TT'],["Krypt King",478,E.UNDEAD,0x100,'TT'],
+["Short Cut",479,E.EARTH,0x100,'TT'],["Bat Spin",480,E.AIR,0x100,'TT'],["Funny Bone",481,E.UNDEAD,0x100,'TT'],
+["Knight Light",482,E.LIGHT,0x100,'TT'],["Spotlight",483,E.LIGHT,0x100,'TT'],["Knight Mare",484,E.DARK,0x100,'TT'],
+["Blackout",485,E.DARK,0x100,'TT'],["Bop",502,E.EARTH,0x100,'TT',{mini:'1'}],["Spry",503,E.AIR,0x100,'TT',{mini:'1'}],
+["Hijinx",504,E.UNDEAD,0x100,'TT',{mini:'1'}],["Terrabite",505,E.EARTH,0x100,'TT',{mini:'1'}],["Breeze",506,E.AIR,0x100,'TT',{mini:'1'}],
+["Weeruptor",507,E.FIRE,0x100,'TT',{mini:'1'}],["Pet-Vac",508,E.AIR,0x100,'TT',{mini:'1'}],["Small Fry",509,E.TECH,0x100,'TT',{mini:'1'}],
+["Drobit",510,E.TECH,0x100,'TT',{mini:'1'}],["Gill Runt",514,E.WATER,0x200,'TT',{mini:'1'}],["Trigger Snappy",519,E.TECH,0x200,'TT',{mini:'1'}],
+["Whisper Elf",526,E.LIFE,0x200,'TT',{mini:'1'}],["Barkley",540,E.LIFE,0x200,'TT',{mini:'1'}],["Thumpling",541,E.LIFE,0x200,'TT',{mini:'1'}],
+["Mini-Jini",542,E.MAGIC,0x200,'TT',{mini:'1'}],["Eye-Small",543,E.UNDEAD,0x200,'TT',{mini:'1'}],["King Pen",601,E.WATER,0x200,'IM',{sensei:'1'}],
+["Tri-Tip",602,E.TECH,0x200,'IM',{sensei:'1'}],["Chopscotch",603,E.UNDEAD,0x200,'IM',{sensei:'1'}],["Boom Bloom",604,E.LIFE,0x200,'IM',{sensei:'1'}],
+["Pit Boss",605,E.TECH,0x200,'IM',{sensei:'1'}],["Barbella",606,E.LIFE,0x200,'IM',{sensei:'1'}],["Air Strike",607,E.AIR,0x200,'IM',{sensei:'1'}],
+["Ember",608,E.FIRE,0x200,'IM',{sensei:'1'}],["Ambush",609,E.DARK,0x200,'IM',{sensei:'1'}],["Dr. Krankcase",610,E.TECH,0x200,'IM',{sensei:'1'}],
+["Hood Sickle",611,E.UNDEAD,0x200,'IM',{sensei:'1'}],["Tae Kwon Crow",612,E.FIRE,0x200,'IM',{sensei:'1'}],["Golden Queen",613,E.EARTH,0x200,'IM',{sensei:'1'}],
+["Wolfgang",614,E.DARK,0x200,'IM',{sensei:'1'}],["Pain-Yatta",615,E.LIFE,0x200,'IM',{sensei:'1'}],["Mysticat",616,E.DARK,0x200,'IM',{sensei:'1'}],
+["Starcast",617,E.LIGHT,0x200,'IM',{sensei:'1'}],["Buckshot",618,E.UNDEAD,0x200,'IM',{sensei:'1'}],["Aurora",619,E.LIGHT,0x200,'IM',{sensei:'1'}],
+["Flare Wolf",620,E.FIRE,0x200,'IM',{sensei:'1'}],["Chompy Mage",621,E.LIFE,0x200,'IM',{sensei:'1'}],["Bad Juju",622,E.UNDEAD,0x200,'IM',{sensei:'1'}],
+["Grave Clobber",623,E.EARTH,0x200,'IM',{sensei:'1'}],["Blaster-Tron",624,E.TECH,0x200,'IM',{sensei:'1'}],["Ro-Bow",625,E.TECH,0x200,'IM',{sensei:'1'}],
+["Chain Reaction",626,E.TECH,0x200,'IM',{sensei:'1'}],["Kaos",627,E.DARK,0x200,'IM',{sensei:'1'}],["Wild Storm",628,E.AIR,0x200,'IM',{sensei:'1'}],
+["Tidepool",629,E.WATER,0x200,'IM',{sensei:'1'}],["Crash Bandicoot",630,E.TECH,0x200,'IM',{sensei:'1'}],["Dr. Neo Cortex",631,E.TECH,0x200,'IM',{sensei:'1'}],
+["Goldie",632,E.MAGIC,0x200,'IM',{mini:'1',sensei:'1'}],["Scratch",3000,E.LIFE,0xB00,'SF',{swap:'Top'}],["Pop Thorn",3001,E.AIR,0xB00,'SF',{swap:'Top'}],
+["Slobber Tooth",3002,E.EARTH,0xB00,'SF',{swap:'Top'}],["Scorp",3003,E.UNDEAD,0xB00,'SF',{swap:'Top'}],["Fryno",3004,E.FIRE,0xB00,'SF',{swap:'Top'}],
+["Smolderdash",3005,E.FIRE,0xB00,'SF',{swap:'Top'}],["Bumble Blast",3006,E.LIFE,0xB00,'SF',{swap:'Top'}],["Zoo Lou",3007,E.LIFE,0xB00,'SF',{swap:'Top'}],
+["Dune Bug",3008,E.EARTH,0xB00,'SF',{swap:'Top'}],["Star Strike",3009,E.MAGIC,0xB00,'SF',{swap:'Top'}],["Countdown",3010,E.TECH,0xB00,'SF',{swap:'Top'}],
+["Wind-Up",3011,E.TECH,0xB00,'SF',{swap:'Top'}],["Roller Brawl",3012,E.UNDEAD,0xB00,'SF',{swap:'Top'}],["Grim Creeper",3013,E.UNDEAD,0xB00,'SF',{swap:'Top'}],
+["Rip Tide",3014,E.WATER,0xB00,'SF',{swap:'Top'}],["Punk Shock",3015,E.WATER,0xB00,'SF',{swap:'Top'}],
+["Boom Jet",2000,E.FIRE,0x700,'SF',{swap:'Top'}],["Free Ranger",2001,E.AIR,0x700,'SF',{swap:'Top'}],
+["Rubble Rouser",2002,E.EARTH,0x700,'SF',{swap:'Top'}],["Doom Stone",2003,E.DARK,0x700,'SF',{swap:'Top'}],
+["Blast Zone",2004,E.TECH,0x700,'SF',{swap:'Top'}],["Fire Kraken",2005,E.FIRE,0x700,'SF',{swap:'Top'}],
+["Stink Bomb",2006,E.LIFE,0x700,'SF',{swap:'Top'}],["Grilla Drilla",2007,E.LIFE,0x700,'SF',{swap:'Top'}],
+["Hoot Loop",2008,E.AIR,0x700,'SF',{swap:'Top'}],["Trap Shadow",2009,E.UNDEAD,0x700,'SF',{swap:'Top'}],
+["Magna Charge",2010,E.TECH,0x700,'SF',{swap:'Top'}],["Spy Rise",2011,E.WATER,0x700,'SF',{swap:'Top'}],
+["Night Shift",2012,E.DARK,0x700,'SF',{swap:'Top'}],["Rattle Shake",2013,E.UNDEAD,0x700,'SF',{swap:'Top'}],
+["Freeze Blade",2014,E.WATER,0x700,'SF',{swap:'Top'}],["Wash Buckler",2015,E.WATER,0x700,'SF',{swap:'Top'}],
+["Boom Jet",1000,E.FIRE,0x300,'SF',{swap:'Bottom'}],["Free Ranger",1001,E.AIR,0x300,'SF',{swap:'Bottom'}],
+["Rubble Rouser",1002,E.EARTH,0x300,'SF',{swap:'Bottom'}],["Doom Stone",1003,E.DARK,0x300,'SF',{swap:'Bottom'}],
+["Blast Zone",1004,E.TECH,0x300,'SF',{swap:'Bottom'}],["Fire Kraken",1005,E.WATER,0x300,'SF',{swap:'Bottom'}],
+["Stink Bomb",1006,E.LIFE,0x300,'SF',{swap:'Bottom'}],["Grilla Drilla",1007,E.EARTH,0x300,'SF',{swap:'Bottom'}],
+["Hoot Loop",1008,E.AIR,0x300,'SF',{swap:'Bottom'}],["Trap Shadow",1009,E.UNDEAD,0x300,'SF',{swap:'Bottom'}],
+["Magna Charge",1010,E.TECH,0x300,'SF',{swap:'Bottom'}],["Spy Rise",1011,E.WATER,0x300,'SF',{swap:'Bottom'}],
+["Night Shift",1012,E.DARK,0x300,'SF',{swap:'Bottom'}],["Rattle Shake",1013,E.UNDEAD,0x300,'SF',{swap:'Bottom'}],
+["Freeze Blade",1014,E.WATER,0x300,'SF',{swap:'Bottom'}],["Wash Buckler",1015,E.WATER,0x300,'SF',{swap:'Bottom'}],
+["Fiesta",3400,E.LIFE,0xD00,'SC',{supercharger:'1'}],["High Volt",3401,E.AIR,0xD00,'SC',{supercharger:'1'}],
+["Splat",3402,E.MAGIC,0xD00,'SC',{supercharger:'1'}],["Stormblade",3406,E.AIR,0xD00,'SC',{supercharger:'1'}],["Smash Hit",3411,E.EARTH,0xD00,'SC',{supercharger:'1'}],
+["Spitfire",3412,E.FIRE,0xD00,'SC',{supercharger:'1'}],["Hurricane Jet-Vac",3413,E.AIR,0xD00,'SC',{supercharger:'1'}],["Double Dare Trigger Happy",3414,E.TECH,0xD00,'SC',{supercharger:'1'}],
+["Super Shot Stealth Elf",3415,E.LIFE,0xD00,'SC',{supercharger:'1'}],["Shark Shooter Terrafin",3416,E.EARTH,0xD00,'SC',{supercharger:'1'}],["Bone Bash Roller Brawl",3417,E.UNDEAD,0xD00,'SC',{supercharger:'1'}],
+["Big Bubble Pop Fizz",3420,E.MAGIC,0xD00,'SC',{supercharger:'1'}],["Lava Lance Eruptor",3421,E.FIRE,0xD00,'SC',{supercharger:'1'}],["Deep Dive Gill Grunt",3422,E.WATER,0xD00,'SC',{supercharger:'1'}],
+["Turbo Charge Donkey Kong",3423,E.EARTH,0xD00,'SC',{supercharger:'1'}],["Hammer Slam Bowser",3424,E.FIRE,0xD00,'SC',{supercharger:'1'}],["Dive-Clops",3425,E.WATER,0xD00,'SC',{supercharger:'1'}],
+["Astroblast",3426,E.TECH,0xD00,'SC',{supercharger:'1'}],["Nightfall",3427,E.DARK,0xD00,'SC',{supercharger:'1'}],["Thrillipede",3428,E.LIFE,0xD00,'SC',{supercharger:'1'}],
+// Trap capture tags: real tags carry the trap ELEMENT as charID (210 Magic,
+// 211 Water, 212 Air, 213 Undead, 214 Tech, 215 Fire, 216 Earth, 217 Life,
+// 218 Dark, 219 Light, 220 Kaos) with byte1=0x00; the captured villain is
+// identified by a separate villain byte — mirrored exactly in the decoder.
+["Chef Pepper Jack",215,E.FIRE,0x0,'TT',{trap:'1'}],["Stratosphere",212,E.AIR,0x0,'TT',{trap:'1'}],["Cap'n Cluck",212,E.AIR,0x0,'TT',{trap:'1'}],
+["Threatpack",214,E.TECH,0x0,'TT',{trap:'1'}],["Moneybone",213,E.UNDEAD,0x0,'TT',{trap:'1'}],["Broccoli Guy",217,E.LIFE,0x0,'TT',{trap:'1'}],
+["Mesmeralda",210,E.MAGIC,0x0,'TT',{trap:'1'}],["Captain Frightbeard",211,E.WATER,0x0,'TT',{trap:'1'}],["Spellslamzer",210,E.MAGIC,0x0,'TT',{trap:'1'}],
+["The Gulper",213,E.UNDEAD,0x0,'TT',{trap:'1'}],["Noodles",217,E.LIFE,0x0,'TT',{trap:'1'}],
+["Wolfgang",218,E.DARK,0x0,'TT',{trap:'1'}],["Hood Sickle",213,E.UNDEAD,0x0,'TT',{trap:'1'}],["Bad Juju",213,E.UNDEAD,0x0,'TT',{trap:'1'}],
+["Glumshanks",214,E.TECH,0x0,'TT',{trap:'1'}],["Dragon Hunter",216,E.EARTH,0x0,'TT',{trap:'1'}],["Chompy Mage",217,E.LIFE,0x0,'TT',{trap:'1'}],
+["Dr. Krankcase",214,E.TECH,0x0,'TT',{trap:'1'}],["Pain-Yatta",217,E.LIFE,0x0,'TT',{trap:'1'}],["Golden Queen",216,E.EARTH,0x0,'TT',{trap:'1'}],
+["Chill Bill",211,E.WATER,0x0,'TT',{trap:'1'}],["Kaos",220,E.DARK,0x0,'TT',{trap:'1'}]
 ];
 
 const TRAP_VILLAIN_BYTES = {
@@ -953,7 +983,11 @@ async function createFighter3D(fighter, isAlly, slot) {
   const side = isAlly ? -1 : 1; // allies left(-x), foes right(+x)
   const row = slot;             // 0 front
   group.position.set(side * (1.9 + row * 1.9), 0, 0.8 - row * 2.1);
-  group.userData = { fighter, isAlly, slot, bodyGroup, ring, updateBar, bobPhase: Math.random()*6, active: false, fainted: false, baseY: bodyGroup.position.y };
+  // meshes that can flash white when hit (fallback golem + HP-outer standard mats)
+  const flashMeshes = [];
+  group.traverse(o => { if (o.isMesh && o.material && o.material.isMeshStandardMaterial) flashMeshes.push({ mesh: o, base: o.material.emissive ? o.material.emissive.clone() : null }); });
+  group.userData = { fighter, isAlly, slot, bodyGroup, ring, updateBar, bobPhase: Math.random()*6, active: false, fainted: false, baseY: bodyGroup.position.y,
+    anim: null, flashMeshes, yaw: 0, targetYaw: 0 };
   arena.scene.add(group);
   return group;
 }
@@ -1022,8 +1056,7 @@ function syncBattle3D() {
     grp.visible = alive || true; // keep pedestal, tilt body when KO
     const ud = grp.userData;
     if (f.fainted) {
-      ud.bodyGroup.rotation.z = Math.PI/2.2;
-      ud.bodyGroup.position.y = (ud.baseY||0) - 0.1;
+      if (!ud.anim) poseKO(ud, 1);
     } else {
       ud.bodyGroup.rotation.z = 0;
       ud.bodyGroup.position.y = ud.baseY||0;
@@ -1034,7 +1067,10 @@ function syncBattle3D() {
     } else {
       grp.position.set(-1.9, 0, 0.8);
     }
+    ud.homeX = grp.position.x;
     ud.active = !f.fainted && i === battle.ai;
+    if (!f.fainted && !ud.anim) ud.fainted = false;
+    ud.targetYaw = faceYawFor(grp); // face the opponent
     ud.ring.material.color.set(ud.active ? 0xffd45e : new THREE.Color(ELEMS[f.el].color));
     ud.updateBar();
   });
@@ -1043,7 +1079,7 @@ function syncBattle3D() {
     if (!grp) return;
     const benchIdx = i - battle.bi;
     const ud = grp.userData;
-    if (f.fainted) { ud.bodyGroup.rotation.z = -Math.PI/2.2; ud.bodyGroup.position.y = (ud.baseY||0) - 0.1; }
+    if (f.fainted) { if (!ud.anim) poseKO(ud, -1); }
     else { ud.bodyGroup.rotation.z = 0; ud.bodyGroup.position.y = ud.baseY||0; }
     if (benchIdx >= 0) {
       const p = slotPositions(false, 0, benchIdx);
@@ -1051,7 +1087,10 @@ function syncBattle3D() {
     } else {
       grp.position.set(1.9, 0, 0.8);
     }
+    ud.homeX = grp.position.x;
     ud.active = !f.fainted && i === battle.bi;
+    if (!f.fainted && !ud.anim) ud.fainted = false;
+    ud.targetYaw = faceYawFor(grp); // face the opponent
     ud.ring.material.color.set(ud.active ? 0xffd45e : new THREE.Color(ELEMS[f.el].color));
     ud.updateBar();
   });
@@ -1091,6 +1130,206 @@ function lungeGrp(grp, towardX, big) {
   });
 }
 function shakeCamera(amt) { arena.shake = Math.max(arena.shake, amt); }
+
+/* ---------- character animation state machine ----------
+   Every fighter group carries ud.anim = { phase, t, dur, ... }.
+   Phases: windup -> lunge -> recover (attacker)
+           flinch -> ko        (defender)
+   The move's own name picks the style: shoot = projectile, spin = full body
+   spin, charge = long dash, slam/punch = heavy hop-smash, else melee jab. */
+
+function moveStyle(moveName, type) {
+  const n = (moveName || '').toLowerCase();
+  if (type === 'ultimate') return 'ultimate';
+  if (type === 'special') return 'special';
+  if (/shot|bolt|blast|beam|ball|gun|rocket|bomb|lob|arrow|barrage|volley|throw|toss|spit|harpoon|missile|cannon|voice|flail|whip|ray|orb/.test(n)) return 'shoot';
+  if (/spin|whirl|cyclone|tornado|storm|vortex|funnel|auger|drill|wheel|bounce|twister/.test(n)) return 'spin';
+  if (/charge|ram|dash|rush|fly|ride|run|gallop/.test(n)) return 'charge';
+  if (/slam|smash|punch|hammer|fist|crush|pound|break|bite|hook|kick|whack|chop|strike|swipe|slash|stab/.test(n)) return 'heavy';
+  return 'melee';
+}
+
+function setAnim(ud, anim) { ud.anim = Object.assign({ t: 0 }, anim); }
+
+function poseKO(ud, dir) {
+  ud.bodyGroup.rotation.z = dir * Math.PI / 2.2;
+  ud.bodyGroup.position.y = (ud.baseY || 0) - 0.1;
+}
+
+function flashMeshesOf(ud, white) {
+  if (!ud.flashMeshes) return;
+  for (const fm of ud.flashMeshes) {
+    const m = fm.mesh.material;
+    if (!m.emissive) continue;
+    if (white) { m.emissive.setHex(0xffffff); m.emissiveIntensity = 0.9; }
+    else if (fm.base) { m.emissive.copy(fm.base); m.emissiveIntensity = 0.5; }
+  }
+}
+
+// yaw so the figure looks down the arena at its opponent (allies at -x face +x)
+function faceYawFor(grp) {
+  return grp.userData.isAlly ? Math.PI / 2.6 : -Math.PI / 2.6;
+}
+
+function startAttackAnim(attGrp, move) {
+  const ud = attGrp.userData;
+  const style = moveStyle(move.name, move.type);
+  const dir = ud.isAlly ? 1 : -1;              // attacker moves toward center/enemy
+  const isUlt = style === 'ultimate', isSp = style === 'special';
+  // turn to face the opponent before striking
+  ud.targetYaw = faceYawFor(attGrp);
+  const cfg = {
+    windup:   isUlt ? 0.42 : isSp ? 0.34 : style === 'heavy' || style === 'charge' ? 0.26 : 0.2,
+    lungeDur: style === 'charge' ? 0.5 : style === 'heavy' ? 0.34 : isUlt ? 0.5 : isSp ? 0.36 : 0.3,
+    style, dir,
+    reach: style === 'charge' ? 3.0 : isUlt ? 2.5 : style === 'heavy' ? 2.0 : style === 'spin' ? 1.2 : style === 'shoot' ? 0.35 : 1.5,
+  };
+  if (style === 'shoot') cfg.windup *= 0.7;
+  setAnim(ud, Object.assign({ phase: 'windup', baseX: attGrp.position.x, homeX: ud.homeX }, cfg));
+  return ud.anim;
+}
+
+function startHitAnim(defGrp, big) {
+  const ud = defGrp.userData;
+  const dir = ud.isAlly ? -1 : 1; // knocked backward, away from center
+  ud.flashT = 0;
+  setAnim(ud, { phase: 'flinch', dur: big ? 0.5 : 0.38, dir, big, baseX: ud.homeX !== undefined ? ud.homeX : defGrp.position.x });
+  flashMeshesOf(ud, true);
+}
+
+function startKOAnim(defGrp) {
+  const ud = defGrp.userData;
+  const dir = ud.isAlly ? -1 : 1;
+  ud.fainted = true;
+  setAnim(ud, { phase: 'ko', dur: 0.9, dir, baseX: ud.homeX !== undefined ? ud.homeX : defGrp.position.x, baseY: ud.baseY || 0 });
+  ud.flashT = 0;
+}
+
+function advanceFighterAnim(grp, dt) {
+  const ud = grp.userData;
+  const body = ud.bodyGroup;
+  if (!body) return;
+  const a = ud.anim;
+
+  // white damage flash decay (runs in every phase)
+  if (ud.flashT !== undefined && ud.flashT >= 0) {
+    ud.flashT += dt;
+    if (ud.flashT > 0.13) { flashMeshesOf(ud, false); ud.flashT = -1; }
+  }
+
+  if (!a) {
+    // idle: ease yaw to face the opponent + subtle breathing handled in animate()
+    ud.yaw += (ud.targetYaw - ud.yaw) * Math.min(1, dt * 6);
+    grp.rotation.y = ud.yaw;
+    return;
+  }
+  a.t += dt;
+  const dur = a.phase === 'windup' ? (a.windup || 0.2) : (a.dur || 0.35);
+  const p = Math.min(1, a.t / dur);
+
+  if (a.phase === 'windup') {
+    // pull back, coil and twist away; shooters/ranged arch back and rise
+    const k = Math.sin(p * Math.PI * 0.5); // 0 -> 1
+    grp.position.x = a.baseX - a.dir * k * 0.5;
+    body.rotation.x = (a.style === 'shoot' || a.style === 'ultimate') ? -0.22 * k : 0.34 * k;
+    body.position.y = (ud.baseY || 0) + ((a.style === 'shoot' || a.style === 'ultimate') ? 0.25 * k : -0.15 * k);
+    body.scale.set(1 - 0.07 * k, 1 - 0.07 * k, 1);
+    grp.rotation.y = ud.yaw - a.dir * 0.4 * k; // wind the body back
+    if (a.t >= (a.windup || 0.2)) {
+      a.phase = 'lunge'; a.t = 0;
+      a.dur = a.lungeDur || 0.3;
+      a.baseX = grp.position.x;
+      if (a.style === 'spin') a.spinBase = grp.rotation.y;
+    }
+  } else if (a.phase === 'lunge') {
+    // strike: dash toward the enemy with an ease-out punch
+    const k = 1 - Math.pow(1 - p, 2.2);
+    grp.position.x = a.baseX + a.dir * k * a.reach;
+    if (a.style === 'shoot') {
+      body.rotation.x = -0.08; // steady, fires from range
+    } else {
+      body.rotation.x = -0.3 + 0.7 * k; // lean from cocked back through the hit
+      body.position.y = (ud.baseY || 0) + Math.sin(p * Math.PI) * (a.style === 'heavy' || a.style === 'charge' ? 0.35 : 0.15);
+    }
+    body.scale.set(0.93 + 0.09 * k, 0.93 + 0.09 * k, 1);
+    if (a.style === 'spin') body.rotation.y = a.spinBase + k * Math.PI * 4;
+    if (a.style === 'heavy') body.rotation.z = Math.sin(p * Math.PI) * 0.15 * a.dir;
+    if (p >= 1) {
+      a.phase = 'recover'; a.t = 0;
+      a.dur = a.style === 'ultimate' ? 0.45 : 0.32;
+      a.baseX = grp.position.x;
+      a.backTo = ud.homeX !== undefined ? ud.homeX : grp.position.x;
+    }
+  } else if (a.phase === 'recover') {
+    const k = p * p * (3 - 2 * p); // smoothstep back home
+    grp.position.x = a.baseX + (a.backTo - a.baseX) * k;
+    body.rotation.x *= (1 - Math.min(1, dt * 10));
+    body.rotation.z *= (1 - Math.min(1, dt * 10));
+    body.rotation.y *= (1 - Math.min(1, dt * 10));
+    body.position.y += ((ud.baseY || 0) - body.position.y) * Math.min(1, dt * 10);
+    body.scale.x += (1 - body.scale.x) * Math.min(1, dt * 10);
+    body.scale.y = body.scale.x;
+    ud.yaw = ud.targetYaw;
+    grp.rotation.y = ud.yaw;
+    if (p >= 1) {
+      grp.position.x = a.backTo;
+      body.rotation.set(0, 0, 0);
+      body.position.y = ud.baseY || 0;
+      body.scale.set(1, 1, 1);
+      ud.anim = null;
+    }
+  } else if (a.phase === 'flinch') {
+    // knockback with a shudder
+    const k = 1 - p;
+    grp.position.x = a.baseX + a.dir * 0.55 * k * (1 + 0.25 * Math.sin(a.t * 60));
+    body.rotation.z = a.dir * -0.25 * k;
+    body.rotation.x = -0.2 * k;
+    body.position.y = (ud.baseY || 0) - 0.07 * k;
+    if (p >= 1) {
+      grp.position.x = a.baseX;
+      body.rotation.set(0, 0, 0);
+      body.position.y = ud.baseY || 0;
+      ud.anim = null;
+    }
+  } else if (a.phase === 'ko') {
+    // defeat: topple over spinning, then a small death bounce
+    const fallT = a.dur * 0.5;
+    const e = Math.min(1, a.t / fallT);
+    const g = e * e; // gravity accel
+    body.rotation.z = a.dir * (Math.PI / 2.2) * g;
+    body.rotation.y = g * Math.PI * 0.5 * a.dir;
+    grp.position.x = a.baseX - a.dir * 0.35 * g;
+    if (e < 1) {
+      body.position.y = (ud.baseY || 0) - 0.08 * g;
+    } else {
+      const b = Math.min(1, (a.t - fallT) / (a.dur - fallT));
+      body.position.y = (ud.baseY || 0) - 0.1 + Math.abs(Math.sin(b * Math.PI)) * 0.14 * (1 - b);
+      body.rotation.z = a.dir * (Math.PI / 2.2);
+    }
+    if (p >= 1) {
+      poseKO(ud, a.dir);
+      grp.position.x = a.baseX;
+      ud.anim = null;
+    }
+  }
+}
+
+/* Full attack: wind-up -> lunge -> impact FX at the moment of contact ->
+   recover; defender flinches on contact and plays the defeat animation if KO'd. */
+function playAttackSequence(attGrp, defGrp, move, impactFn, koFn) {
+  const style = moveStyle(move.name, move.type);
+  const a = startAttackAnim(attGrp, move);
+  const wu = a.windup;
+  const contactAt = wu + Math.min(a.lungeDur, style === 'shoot' ? 0.16 : style === 'charge' ? 0.28 : 0.2);
+  setTimeout(() => {
+    impactFn(style);
+    if (!defGrp.userData.fighter.fainted) startHitAnim(defGrp, style === 'ultimate' || style === 'heavy' || style === 'charge');
+  }, contactAt * 1000);
+  if (defGrp.userData.fighter.fainted) {
+    setTimeout(() => startKOAnim(defGrp), (contactAt + 0.12) * 1000);
+  }
+  return (wu + a.lungeDur + 0.45) * 1000;
+}
 
 function worldOf(grp, yOff) {
   return grp.position.clone().add(new THREE.Vector3(0, (yOff||1.4), 0));
@@ -1148,11 +1387,13 @@ function animate() {
   const dt = Math.min(arena.clock.getDelta(), 0.05);
   arena.t += dt;
 
-  // idle bob + face camera-ish
+  // idle bob + turn to face the opponent
   for (const grp of arena.fighters) {
     const ud = grp.userData;
     if (ud.bodyGroup && !ud.fainted) {
-      ud.bodyGroup.position.y = ud.baseY === undefined ? 0 : ud.baseY + Math.sin(arena.t*2 + ud.bobPhase) * 0.06;
+      if (!ud.anim) {
+        ud.bodyGroup.position.y = ud.baseY === undefined ? 0 : ud.baseY + Math.sin(arena.t*2 + ud.bobPhase) * 0.06;
+      }
       // billboard the plane body toward camera
       if (ud.bodyGroup.children[0] && ud.bodyGroup.children[0].isMesh && ud.bodyGroup.children[0].geometry.type === 'PlaneGeometry') {
         const wp = new THREE.Vector3();
@@ -1162,6 +1403,8 @@ function animate() {
     }
     if (ud.menuFig) {
       grp.rotation.y = Math.sin(arena.t * 0.6 + ud.bobPhase) * 0.15;
+    } else {
+      advanceFighterAnim(grp, dt);
     }
   }
 
@@ -1324,21 +1567,30 @@ function doAttack(att, def, move, attGrp, defGrp) {
   att.ult = Math.min(100, att.ult + (move.pow >= 40 ? 0 : 14));
   def.ult = Math.min(100, def.ult + 9);
 
-  // 3D FX
   const elCol = new THREE.Color(ELEMS[move.el].color);
   const isUlt = move.pow >= 40;
-  lungeGrp(attGrp, attGrp.position.x < 0 ? 1 : -1, isUlt);
-  void attGrp;
-  setTimeout(() => {
-    if (defGrp) {
+
+  // animated attack: wind-up -> lunge -> contact FX -> recover; KO topple
+  let seqMs = 900;
+  if (attGrp && defGrp) {
+    seqMs = playAttackSequence(attGrp, defGrp, move, (style) => {
       const hitPos = worldOf(defGrp, 1.5);
-      spawnBurst(hitPos, elCol, isUlt ? 26 : 14, isUlt ? 5 : 3);
-      if (isUlt) spawnBeam(attGrp, defGrp, elCol);
-      shakeCamera(isUlt ? 0.5 : 0.22);
+      if (style === 'shoot' || style === 'ultimate') spawnBeam(attGrp, defGrp, elCol);
+      spawnBurst(hitPos, elCol, isUlt ? 26 : style === 'heavy' || style === 'charge' ? 18 : 12, isUlt ? 5 : style === 'heavy' ? 4 : 3);
+      shakeCamera(isUlt ? 0.5 : style === 'heavy' || style === 'charge' ? 0.32 : 0.2);
       floatDmgAt(hitPos, '-' + dmg + (m >= 2 ? ' ▲' : m <= 0.5 ? ' ▽' : ''), col);
-    }
-    syncBattle3D();
-  }, 220);
+    });
+  } else {
+    lungeGrp(attGrp, attGrp.position.x < 0 ? 1 : -1, isUlt);
+    setTimeout(() => {
+      if (defGrp) {
+        spawnBurst(worldOf(defGrp, 1.5), elCol, isUlt ? 26 : 14, isUlt ? 5 : 3);
+        if (isUlt) spawnBeam(attGrp, defGrp, elCol);
+        shakeCamera(isUlt ? 0.5 : 0.22);
+        floatDmgAt(worldOf(defGrp, 1.5), '-' + dmg, col);
+      }
+    }, 220);
+  }
 
   if (def.hp <= 0) {
     def.fainted = true;
@@ -1349,8 +1601,9 @@ function doAttack(att, def, move, attGrp, defGrp) {
         shakeCamera(0.4);
       }
       syncBattle3D();
-    }, 450);
+    }, seqMs);
   }
+  return seqMs;
 }
 
 function playerMove(move) {
@@ -1361,9 +1614,9 @@ function playerMove(move) {
   battle.busy = true;
   renderBattle();
   if (move.type === 'special') att.energy -= move.cost;
-  doAttack(att, def, move, activeGroup3D(true), activeGroup3D(false));
+  const seqMs = doAttack(att, def, move, activeGroup3D(true), activeGroup3D(false));
   renderBattle();
-  afterPlayerAction();
+  afterPlayerAction(seqMs);
 }
 
 function playerUltimate() {
@@ -1374,9 +1627,9 @@ function playerUltimate() {
   att.ult = 0;
   const mv = att.kit.ultimate;
   logB(`🌟 <b>${att.name}</b> unleashes their <b style="color:gold">ULTIMATE — ${mv.name}</b>!`);
-  doAttack(att, activeFoe(), mv, activeGroup3D(true), activeGroup3D(false));
+  const seqMs = doAttack(att, activeFoe(), mv, activeGroup3D(true), activeGroup3D(false));
   renderBattle();
-  afterPlayerAction();
+  afterPlayerAction(seqMs);
 }
 
 function playerSwap(slot) {
@@ -1391,17 +1644,21 @@ function playerSwap(slot) {
   logB(`🔄 You swap in <b>${f.name}</b>! (uses your turn)`);
   syncBattle3D();
   renderBattle();
-  enemyTurn(true);
-  battle.busy = false;
-  if (!checkEnd()) {
-    const a = activeAlly();
-    if (a) a.energy = Math.min(100, a.energy + 12);
-    battle.turn++;
-    renderBattle();
-  }
+  // brief beat so the swapped figure can stride into place before the free hit
+  setTimeout(() => {
+    enemyTurn(true);
+    battle.busy = false;
+    if (!checkEnd()) {
+      const a = activeAlly();
+      if (a) a.energy = Math.min(100, a.energy + 12);
+      battle.turn++;
+      renderBattle();
+    }
+  }, 450);
 }
 
-function afterPlayerAction() {
+function afterPlayerAction(seqMs) {
+  // wait for the attack animation (wind-up + lunge + impact) before the foe answers
   setTimeout(() => {
     enemyTurn(false);
     battle.busy = false;
@@ -1412,7 +1669,7 @@ function afterPlayerAction() {
       battle.turn++;
       renderBattle();
     }
-  }, 650);
+  }, Math.max(650, (seqMs || 0) * 0.75));
 }
 
 function enemyTurn(freeHit) {
@@ -1452,7 +1709,7 @@ function checkEnd() {
     }
     document.getElementById('resultSub').textContent = sub;
     go('result');
-  }, 900);
+  }, 1400); // let the defeat/victory animation play out first
   return true;
 }
 
@@ -1657,10 +1914,12 @@ function decodePortalBytes(data) {
     break;
   }
   if (!best) {
+    // Trap capture tags: charId carries the trap ELEMENT (210-220) with
+    // byte1=0x00; the captured villain lives in a separate villain byte.
     for (let off = 0; off + 0x30 <= data.length; off++) {
       const d = data.subarray(off);
       const charId = d[0x10] | (d[0x11] << 8) | (d[0x12] << 16);
-      if (charId >= 200 && charId <= 260 && d[0x11] === 0x01) {
+      if (charId >= 210 && charId <= 220 && d[0x11] === 0x00) {
         const villainByte = d[0x20];
         const serial = (d[0] | (d[1] << 8) | (d[2] << 16) | (d[3] << 24)) >>> 0;
         handleTrapTag(serial, villainByte, data);
@@ -1676,10 +1935,22 @@ function decodePortalBytes(data) {
 
 function plausibleCharId(id) {
   // real tag IDs decoded from Flipper NFC dumps of each game
-  if (id >= 0 && id <= 32) return true;    // Spyro's Adventure + byte1-0x02 mini figures
-  if (id >= 64 && id <= 120) return true;  // SuperChargers (0x0D) + Imaginators (0x02) + Goldie
-  if (id >= 128 && id <= 260) return true; // Giants, SWAP Force halves/figures, Trap Team + traps
+  if (id >= 0 && id <= 32) return true;      // Spyro's Adventure core figures
+  if (id >= 100 && id <= 115) return true;   // Giants
+  if (id >= 210 && id <= 220) return true;   // trap element IDs (Magic..Kaos)
+  if (id >= 448 && id <= 543) return true;   // Trap Masters (450-485), minis (502-510), sidekicks (514-543)
+  if (id >= 601 && id <= 640) return true;   // Imaginators Senseis (601-631, Goldie 632)
+  if (id >= 1000 && id <= 1015) return true; // Swap Force swapper bottoms
+  if (id >= 2000 && id <= 2015) return true; // Swap Force swapper tops
+  if (id >= 3000 && id <= 3015) return true; // Swap Force core figures
+  if (id >= 3392 && id <= 3555) return true; // SuperChargers vehicles (0x0C) + riders (0x0D)
   return false;
+}
+function plausibleVariant(variant) {
+  // byte1 of block 1 encodes the figure family on real tags
+  const fam = variant & 0xFF00;
+  return fam === 0x0000 || fam === 0x0100 || fam === 0x0200 ||
+         fam === 0x0300 || fam === 0x0700 || fam === 0x0B00 || fam === 0x0D00;
 }
 function handleTrapTag(serial, villainByte, raw) {
   const vname = TRAP_VILLAIN_BYTES[villainByte] || null;
@@ -1700,9 +1971,10 @@ function handleTagRead(charId, variant, serial, source) {
   const fam = variant & 0xFF00;
   if (fam === 0x0D00) flags.push('SuperCharger');
   if (fam === 0x0B00) flags.push('SwapForce');
+  if (fam === 0x0700) flags.push('SwapForce Top');
+  if (fam === 0x0300) flags.push('SwapForce Bottom');
   if (fam === 0x0100) flags.push('TrapMaster');
   if (fam === 0x0200) flags.push('Sensei/Mini');
-  if (fam === 0x1000) flags.push('Giants');
   scanLog(`📡 ${source === 'sim' ? '🧪 simulated' : '🔌 portal'} read: <b>${fig ? fig.name : 'unknown #' + charId}</b> · serial=${serial.toString(16).toUpperCase().padStart(8,'0')} · charID=${charId} · variant=0x${hex}${flags.length ? ' · [' + flags.join(', ') + ']' : ''}`);
   if (!fig) { toast('Scanned an unknown figure #' + charId); return; }
   offerScan(fig, serial, source);
@@ -1744,9 +2016,10 @@ function simulateScan() {
     if (vb) {
       const vbyte = parseInt(vb[0], 10);
       tag[0x20] = vbyte;
-      // trap tags carry charID 0x01C8..0x01D0 (456..464) so they exercise the
-      // same trap-tag decoder path real portal hardware hits
-      tag[0x10] = 456 + (vbyte % 9); tag[0x11] = 0x01; tag[0x12] = 0;
+      // real trap tags carry the trap ELEMENT as charID (210-220) with
+      // byte1=0x00, so this exercises the same trap-tag decoder path real
+      // portal hardware hits
+      tag[0x10] = fig.charId & 0xFF; tag[0x11] = 0x00; tag[0x12] = 0;
       handleTrapTag(serial, vbyte, tag);
       return;
     }
