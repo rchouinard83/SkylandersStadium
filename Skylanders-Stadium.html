@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skylanders Stadium</title>
+<style>
+  :root {
+    --bg1: #0d1030; --bg2: #1a1040; --panel: rgba(255,255,255,0.06);
+    --border: rgba(255,255,255,0.14); --text: #eef; --dim: #aab;
+    --gold: #ffd45e; --good: #6fe07f; --bad: #ff6f6f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #2b2a6e 0%, var(--bg2) 45%, var(--bg1) 100%);
+    color: var(--text); overflow: hidden; user-select: none;
+  }
+  #app { max-width: 900px; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; padding: 8px; }
+  h1 { font-size: 34px; text-align: center; letter-spacing: 2px;
+       background: linear-gradient(180deg, #ffe9a0, #ff9d3f); -webkit-background-clip: text; background-clip: text; color: transparent;
+       text-shadow: 0 2px 12px rgba(255,180,60,0.25); }
+  h2 { font-size: 20px; color: var(--gold); margin-bottom: 8px; }
+  button {
+    font: inherit; color: var(--text); background: linear-gradient(180deg, #3a3f8f, #262a63);
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; cursor: pointer; min-height: 44px;
+  }
+  button:hover { filter: brightness(1.2); }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; cursor: default; filter: none; }
+  button.gold { background: linear-gradient(180deg, #b8862a, #7a5410); border-color: #ffd45e66; }
+  button.danger { background: linear-gradient(180deg, #8f3a3a, #632626); }
+  .screen { display: none; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 16px; }
+  .screen.active { display: flex; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin: 6px 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .dim { color: var(--dim); font-size: 13px; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 20px; font-size: 12px; border: 1px solid var(--border); }
+
+  /* menu */
+  #menu .row { justify-content: center; margin-top: 14px; }
+  .bigbtn { min-width: 220px; font-size: 17px; padding: 14px; }
+
+  /* team select */
+  #teamSlots { display: flex; gap: 10px; justify-content: center; margin: 8px 0; }
+  .slot {
+    width: 110px; height: 130px; border: 2px dashed var(--border); border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    background: var(--panel); cursor: pointer; text-align: center; padding: 4px; font-size: 12px;
+  }
+  .slot.filled { border-style: solid; }
+  .slot canvas { border-radius: 8px; }
+
+  /* battle */
+  #battleScreen .panel { margin: 4px 0; }
+  #battleField { display: flex; justify-content: space-between; align-items: flex-end; padding: 4px 12px; min-height: 190px; }
+  .side { display: flex; gap: 10px; align-items: flex-end; }
+  .fighter { width: 128px; text-align: center; cursor: pointer; border-radius: 10px; padding: 4px; border: 2px solid transparent; }
+  .fighter.active { border-color: var(--gold); background: rgba(255,212,94,0.08); }
+  .fighter.fainted { opacity: 0.35; filter: grayscale(0.8); }
+  .hpbar { height: 8px; background: #222; border-radius: 4px; overflow: hidden; margin-top: 3px; }
+  .hpbar > div { height: 100%; background: linear-gradient(90deg, #58e058, #aef05a); transition: width 0.35s; }
+  .hpbar.enemy > div { background: linear-gradient(90deg, #e05858, #f0955a); }
+  .ultbar { height: 5px; background: #222; border-radius: 3px; overflow: hidden; margin-top: 2px; }
+  .ultbar > div { height: 100%; background: linear-gradient(90deg, #6f8fff, #d05eff); transition: width 0.35s; }
+  .fname { font-size: 12px; font-weight: bold; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fhint { font-size: 10px; color: var(--dim); }
+  #moveBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #moveBtns button { text-align: left; font-size: 14px; position: relative; }
+  #moveBtns button .mpow { float: right; color: var(--dim); font-size: 12px; }
+  #battleLog { min-height: 52px; max-height: 88px; overflow-y: auto; font-size: 13px; line-height: 1.45; }
+  .float-dmg {
+    position: fixed; font-weight: bold; font-size: 20px; pointer-events: none; z-index: 50;
+    text-shadow: 0 1px 3px #000; animation: floatup 0.9s ease-out forwards;
+  }
+  @keyframes floatup { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-46px); } }
+
+  /* roster browser */
+  #rosterGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+  .rcard { border: 1px solid var(--border); border-radius: 10px; padding: 6px 4px; text-align: center; cursor: pointer; background: var(--panel); font-size: 11px; }
+  .rcard:hover { background: rgba(255,255,255,0.12); }
+  .rcard .rn { font-weight: bold; font-size: 11px; margin-top: 2px; }
+  #rosterFilter { flex: 1; min-width: 160px; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: #14163a; color: var(--text); font: inherit; }
+
+  /* portal */
+  #scanLog { font-family: monospace; font-size: 12px; max-height: 150px; overflow-y: auto; background: #0a0c22; border-radius: 8px; padding: 8px; }
+  #portalStatus.on { color: var(--good); }
+  #portalStatus.off { color: var(--dim); }
+
+  /* campaign */
+  .stageCard { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin: 6px 0; background: var(--panel); }
+  .stageCard.locked { opacity: 0.45; }
+  .stageCard .sinfo { flex: 1; }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: #22265e; border: 1px solid var(--border); padding: 10px 18px; border-radius: 10px; z-index: 100;
+    animation: fadeout 2.4s forwards; max-width: 90vw; text-align: center;
+  }
+  @keyframes fadeout { 0%,70% { opacity: 1; } 100% { opacity: 0; } }
+  #topbar { display: flex; justify-content: space-between; align-items: center; padding: 4px 2px; }
+  #topbar button { padding: 6px 12px; min-height: 36px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ MAIN MENU ============ -->
+  <div id="menu" class="screen active">
+    <div style="height:8vh"></div>
+    <h1>SKYLANDERS<br>STADIUM</h1>
+    <p class="dim" style="text-align:center;margin-top:6px">Figure battles · Portal powers · Team of three</p>
+    <div class="row" style="flex-direction:column;align-items:center">
+      <button class="bigbtn gold" onclick="go('campaign')">⚔ Campaign</button>
+      <button class="bigbtn" onclick="startTraining()">🎯 Training</button>
+      <button class="bigbtn" onclick="go('roster')">📖 Roster</button>
+      <button class="bigbtn" onclick="go('portal')">🔌 Portal</button>
+      <button class="bigbtn" onclick="showHowTo()">❓ How to Play</button>
+    </div>
+    <p class="dim" style="text-align:center;margin-top:auto;padding:10px">Portal needs Chrome/Edge + an Activision Skylanders portal (VID 0x146B).</p>
+  </div>
+
+  <!-- ============ HOW TO PLAY ============ -->
+  <div id="howto" class="screen">
+    <h2>How to Play</h2>
+    <div class="panel">
+      <p><b>Goal:</b> Beat all 3 enemy figures. Your team has 3 slots.</p>
+      <p style="margin-top:6px"><b>Each turn</b> pick an attack (Basic), a <b>Special</b> (costs energy), <b>Swap</b> to another figure, or unleash the <b>Ultimate</b> when its charge bar is full.</p>
+      <p style="margin-top:6px"><b>Energy</b> regenerates every turn. Specials hit harder. Ultimates hit hardest — charge them by attacking and taking hits.</p>
+      <p style="margin-top:6px"><b>Elements</b> (×2 damage when listed, ×½ when resisting):</p>
+      <table style="font-size:13px;margin-top:4px;border-collapse:collapse" id="chartTable"></table>
+      <p style="margin-top:6px"><b>Portal:</b> connect your Skylanders Portal of Power. Place a figure and it joins your team. If the figure matches one on the portal pad, it swaps with that team slot (live!). Trap Team traps add their trapped villain as a bonus fighter.</p>
+      <p style="margin-top:6px"><b>No portal?</b> Use the Roster screen to add any of 130+ figures, or the Portal screen's Simulated Scan box.</p>
+    </div>
+    <button onclick="go('menu')">← Back</button>
+  </div>
+
+  <!-- ============ TEAM SELECT ============ -->
+  <div id="team" class="screen">
+    <h2 id="teamTitle">Pick your team (up to 3)</h2>
+    <div id="teamSlots"></div>
+    <p class="dim" style="text-align:center">Tap a slot to clear it. Scan a figure or open the Roster to add more.</p>
+    <div class="row" style="justify-content:center">
+      <button onclick="go('roster')">+ Add from Roster</button>
+      <button onclick="go('portal')">+ Scan Portal</button>
+      <button id="fightBtn" class="gold" onclick="beginBattle()" disabled>FIGHT!</button>
+    </div>
+  </div>
+
+  <!-- ============ BATTLE ============ -->
+  <div id="battleScreen" class="screen">
+    <div class="panel" id="battleField">
+      <div class="side" id="foeSide"></div>
+      <div class="side" id="allySide"></div>
+    </div>
+    <div class="panel" id="battleLog"></div>
+    <div class="panel">
+      <div id="moveBtns"></div>
+      <div class="row" style="margin-top:8px;justify-content:space-between">
+        <span class="dim" id="energyLabel"></span>
+        <span class="dim" id="turnLabel"></span>
+      </div>
+    </div>
+    <div class="row" id="battleExtra"></div>
+  </div>
+
+  <!-- ============ RESULT ============ -->
+  <div id="result" class="screen">
+    <h2 id="resultTitle" style="text-align:center;font-size:28px;margin-top:16vh"></h2>
+    <p id="resultSub" class="dim" style="text-align:center"></p>
+    <div class="row" style="justify-content:center;margin-top:16px">
+      <button onclick="afterResult('again')">↺ Again</button>
+      <button onclick="go('menu')">Menu</button>
+    </div>
+  </div>
+
+  <!-- ============ ROSTER ============ -->
+  <div id="roster" class="screen">
+    <div id="topbar">
+      <button onclick="go(prevScreen||'menu')">← Back</button>
+      <span class="dim">Tap a figure to add to team (max 3)</span>
+    </div>
+    <div class="row">
+      <input id="rosterFilter" placeholder="Search name, element, game…" oninput="renderRoster()">
+      <select id="rosterGame" onchange="renderRoster()" style="padding:10px;border-radius:10px;background:#14163a;color:var(--text);border:1px solid var(--border)">
+        <option value="">All games</option>
+      </select>
+    </div>
+    <div id="rosterGrid" class="panel"></div>
+  </div>
+
+  <!-- ============ PORTAL ============ -->
+  <div id="portal" class="screen">
+    <div id="topbar">
+      <button onclick="go(prevScreen||'menu')">← Back</button>
+      <span id="portalStatus" class="off">Portal: not connected</span>
+    </div>
+    <div class="panel">
+      <div class="row" style="align-items:flex-start">
+        <button id="connectBtn" class="gold" style="flex-shrink:0" onclick="connectPortal()">🔌 Connect portal</button>
+        <span class="dim" style="flex:1">Click, then pick “Portal of Power” in the Chrome device picker. Keep the tab open while you place figures.</span>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Scanned figures this session</h2>
+      <div id="scannedList" class="row"></div>
+    </div>
+    <div class="panel">
+      <h2>Scan log (decoded tag data)</h2>
+      <div id="scanLog">— nothing scanned yet —<br>Real portal: place a figure on the pad.<br>No hardware? Use the simulator below.</div>
+    </div>
+    <div class="panel">
+      <h2>Simulated scan</h2>
+      <div class="row">
+        <select id="simFigure" style="flex:1;padding:10px;border-radius:10px;background:#14163a;color:var(--text);border:1px solid var(--border)"></select>
+        <button onclick="simulateScan()">📡 Simulate scan</button>
+      </div>
+      <p class="dim" style="margin-top:6px">Mimics a real tag read: generates serial + char ID + variant and runs the same decoder.</p>
+    </div>
+  </div>
+
+  <!-- ============ CAMPAIGN ============ -->
+  <div id="campaign" class="screen">
+    <div id="topbar">
+      <button onclick="go('menu')">← Back</button>
+      <span class="dim" id="campaignProgress"></span>
+    </div>
+    <h2>Campaign</h2>
+    <div id="stageList"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Skylanders Stadium — single-file game
+   Roster data: character IDs & variant IDs from community tag-format docs
+   (Texthead1/Skylander-IDs, Runes SkylanderFormat).
+   ===================================================================== */
+
+/* ---------- element data ---------- */
+const E = { AIR:'Air', EARTH:'Earth', TECH:'Tech', FIRE:'Fire', WATER:'Water',
+              LIFE:'Life', UNDEAD:'Undead', MAGIC:'Magic', LIGHT:'Light', DARK:'Dark' };
+const ELEMS = {
+  Air:   { color:'#8fe3ff', glyph:'✦' },
+  Earth: { color:'#d9a45b', glyph:'⬢' },
+  Tech:  { color:'#9fb6c9', glyph:'⚙' },
+  Fire:  { color:'#ff7a45', glyph:'✸' },
+  Water: { color:'#4fa8ff', glyph:'◈' },
+  Life:  { color:'#7fe07f', glyph:'❦' },
+  Undead:{ color:'#b48fe0', glyph:'☠' },
+  Magic: { color:'#e07fe0', glyph:'✴' },
+  Light: { color:'#ffe98f', glyph:'☀' },
+  Dark:  { color:'#8f7fe0', glyph:'●' },
+};
+const EL_ORDER = ['Fire','Water','Air','Earth','Tech','Life','Undead','Magic','Light','Dark'];
+const ADV = {
+  Air:['Earth','Tech'], Earth:['Fire','Tech'], Tech:['Air','Life'],
+  Fire:['Life','Tech'], Water:['Fire','Earth'], Life:['Water','Undead'],
+  Undead:['Life','Magic'], Magic:['Undead','Tech'], Light:['Dark','Undead'], Dark:['Light','Magic'],
+};
+const RES = {
+  Air:['Air','Earth'], Earth:['Earth','Fire'], Tech:['Tech','Magic'],
+  Fire:['Fire','Water'], Water:['Water','Air'], Life:['Life','Fire'],
+  Undead:['Undead','Light'], Magic:['Magic','Dark'], Light:['Light','Dark'], Dark:['Dark','Light'],
+};
+function elemMult(a, d) {
+  if (ADV[a] && ADV[a].includes(d)) return 2;
+  if (RES[a] && RES[a].includes(d)) return 0.5;
+  return 1;
+}
+
+/* ---------- move flavour per figure ---------- */
+const FLAVOR = {
+  Whirlwind:['Tornado Palm','Gust Slash','Cutting Wind','Air Sending'],
+  'Sonic Boom':['Sonic Voice','Guitar Whack','Bass Drop','Power Chord Storm'],
+  Warnado:['Wind Strike','Shell Spin','Tornado','Cyclone Fury'],
+  'Lightning Rod':['Spark Fist','Static Bash','Lightning Ball','Thunder God'],
+  Bash:['Rock Smash','Boulder Toss','Ground Pound','Quake Slam'],
+  Terrafin:['Shark Bite','Dirt Hook','Sandstorm','Big Dig Uppercut'],
+  'Dino-Rang':['Boomerang Throw','Gem Shot','Emerald Beam','Triple Boomerang'],
+  'Prism Break':['Crystal Punch','Energy Sword','Ultraviolet Beam','Prism Laser'],
+  Sunburn:['Flare Up','Solar Flare','Fire Whip','Sun Eruption'],
+  Eruptor:['Lava Lob','Head Smash','Magma Barrage','Volcano Belly Flip'],
+  Ignitor:['Ember Flail','Fireball','Flame Whip','Inferno Chain'],
+  Flameslinger:['Flame Arrow','Quick Shot','Fire Storm','Burning Volley'],
+  Zap:['Zap Gun','Shock Ball','Tesla Coil','Overload Cannon'],
+  'Wham-Shell':['Clam Slam','Bubble Jet','Pearl Shot','Tidal Shell'],
+  'Gill Grunt':['Harpoon Shot','Sonic Bubble','Aqua Jet','Leviathan Harpoon'],
+  'Slam Bam':['Ice Punch','Chill Touch','Snow Body','Frozen Statue Slam'],
+  Spyro:['Blue Fireball','Tail Swipe','Charge Flame','Dragon Fury'],
+  Voodood:['Axe Throw','Spear Jab','Bone Ward','Ancestral Wrath'],
+  'Double Trouble':['Twin Guns','Rolling Blast','Grenade Toss','Bullet Rain'],
+  'Trigger Happy':['Golden Pistols','Silverballs','Dollarblast','Jackpot Barrage'],
+  Drobot:['Hover Blaster','Missile','Drill Drop','Aerial Bombardment'],
+  'Drill Sergeant':['Drill Spin','Boots Kick','Earth Auger','Tunnel Borer'],
+  Boomer:['Bomb Throw','Sky Drop','Bomber Run','Carpet Bombing'],
+  'Wrecking Ball':['Chain Flail','Wreck Spin','Iron Storm','Demolition Ball'],
+  Camo:['Venom Spit','Vanish Strike','Toxic Bloom','Jungle Wrath'],
+  Zook:['Bazooka Shot','Rocket Jump','Missile Barrage','Zook-a-Lotta Rockets'],
+  'Stealth Elf':['Leaf Blade','Shuriken','Shadowstalk','Blade Storm'],
+  'Stump Smash':['Hammer Hands','Root Slam','Forest Fury','Ancient Smash'],
+  'Dark Spyro':['Purple Flame','Shadow Tail','Dark Fireball','Nightmare Breath'],
+  Hex:['Hex Bolt','Skull Staff','Curse','Arcane Doom'],
+  'Chop Chop':['Shield Bash','Sword Slash','Skeleton Guard','Bone Legion'],
+  'Ghost Roaster':['Wheel Chop','Ghost Charge','Soul Feast','Grave Whirl'],
+  Cynder:['Shadow Breath','Claw Slash','Shadowball','Terror Wing'],
+  'Jet-Vac':['Vacuum Blast','Wind Uppercut','Vortex','Sky Funnel'],
+  Swarm:['Bee Storm','Sting','Hive Rage','Queen Swarm'],
+  Crusher:['Boulder Fists','Shoulder Ram','Stone Grip','Mountain Drop'],
+  Flashwing:['Crystal Shot','Tail Whip','Gem Beam','Prismatic Nova'],
+  'Hot Head':['Molten Fist','Lava Burp','Eruption','Big Burn'],
+  'Hot Dog':['Bun Blast','Condiment Gun','Extra Mustard','Chili Cannon'],
+  Chill:['Frozen Fist','Snowball','Blizzard','Deep Freeze'],
+  Thumpback:['Anchor Slam','Pirate Hook','Tidal Heave','Shipbreaker'],
+  'Pop Fizz':['Punch','Beast Claw','Fizz Frenzy','Beast Rage'],
+  Ninjini:['Spirit Blades','Genie Kick','Magic Mist','Jinn Storm'],
+  Bouncer:['Mega Punch','Ball Bounce','Spring Slam','Bounce Crush'],
+  Sprocket:['Gear Shot','Wrench Smash','Nitro Boost','Mecha Slam'],
+  'Tree Rex':['Root Fist','Ground Tremor','Grasp',"Nature's Wrath"],
+  Shroomboom:['Spore Shot','Spore Bomb','Mushroom Storm','Fungal Blast'],
+  'Eye-Brawl':['Eye Beam','Skull Drop','Floating Rage','Evil Eye'],
+  'Fright Rider':['Lance Charge','Strut Smash','Skeleton Cavalry','Phantom Ride'],
+  Gusto:['Windmill Punch','Gust Toss','Whirlblast','Twister Fist'],
+  Thunderbolt:['Bolt Uppercut','Static Punch','Storm Bullets','Mega Bolt'],
+  'Fling Kong':['Banana Fling','Tree Smash','Ape Rage','Banana Storm'],
+  Blades:['Sword Spin','Steel Slash','Blade Barrage','Thousand Cuts'],
+  Wallop:['Hammer Wallop','Anvil Toss','Iron Rain','Big Wally'],
+  'Head Rush':['Helmet Charge','Head Bash','Rush Ram','Iron Skull'],
+  'Fist Bump':['Fist Bump','Ground Punch','Knuckle Slam','Mega Fist'],
+  'Rocky Roll':['Rolling Ball','Pebble Shot','Rockslide','Boulder Rush'],
+  Wildfire:['Flame Punch','Fire Burst','Wild Blaze','Firestorm'],
+  'Ka-Boom':['Bomb Fist','Explosive Toss','Kaboom','Big Bang'],
+  'Trail Blazer':['Fire Trail','Blaze Roll','Flame Jet','Road Inferno'],
+  Torch:['Torch Slam','Fire Start','Beacon Blast','Pyre'],
+  'Snap Shot':['Snapping Jaws','Water Jet','Chomp','Shark Fin Fury'],
+  'Lob-Star':['Star Lob','Splash Shot','Comet','Starfall'],
+  'Flip Wreck':['Flip Attack','Wave Crash','Tidal Flip','Kraken Wake'],
+  Echo:['Sonic Scream','Bat Wing','Soundwave','Canyon Echo'],
+  Blastermind:['Mind Blast','Psi Orb','Brain Storm','Psychic Doom'],
+  Enigma:['Rune Cast','Mystery Bolt','Puzzle Blast','Enigmax'],
+  'Déjà Vu':['Clock Punch','Time Warp','Rewind Slam','Time Loop'],
+  'Cobra Cadabra':['Snake Staff','Cobra Fang','Conjurer Hex','Serpent Spell'],
+  Jawbreaker:['Candy Slam','Gum Blast','Jaw Drop','Sugar Crush'],
+  Gearshift:['Wrench Toss','Gear Grind','Shift Slam','Gearstorm'],
+  Chopper:['Chomp Blades','Buzz Saw','Choppermania','Mega Chomp'],
+  'Tread Head':['Tire Slap','Wheel Spin','Road Kill','Nitro Roll'],
+  Bushwhack:['Vine Whip','Axelwhack','Jungle Choppa','Overgrowth'],
+  'Tuff Luck':['Four-Leaf Strike','Lucky Shot','Clover Blast','Jackpot Hit'],
+  'Food Fight':['Pea Shooter','Ketchup Splash','Feast Frenzy','Meal Toss'],
+  'High Five':['Slap Attack','Palm Smack','High Five Frenzy','Mega Slap'],
+  'Krypt King':['Sword Slash','Skeleton Slash','Crypt Guard','Grave Army'],
+  'Short Cut':['Scythe Cut','Teleport Slice','Shadow Shear','Reaper Rain'],
+  'Bat Spin':['Spin Attack','Vampire Bite','Bat Swarm','Blood Storm'],
+  'Funny Bone':['Bone Throw','Skull Crack','Rib Rattle','Funny Bone Combo'],
+  'Knight Light':['Light Blade','Holy Slash','Radiant Beam','Dawn Strike'],
+  Spotlight:['Light Gun','Beam Sweep','Spotlight Blast','Full Beam'],
+  'Knight Mare':['Dark Blade','Shadow Slash','Night Bolt','Eclipse Cut'],
+  Blackout:['Shadow Punch','Dark Matter','Blackout','Total Eclipse'],
+  Bop:['Little Bop','Hop Smash','Big Bop','Mega Bop'],
+  Spry:['Spry Shot','Twig Flick','Bramble Burst','Thorn Spray'],
+  Hijinx:['Trick Shot','Jinx Bolt','Hocus Pocus','Chaos Trick'],
+  Terrabite:['Pebble Pop','Little Bite','Rock Roll','Quakelet'],
+  Breeze:['Breeze Blow','Feather Flick','Wind Gust','Gale Force'],
+  Weeruptor:['Mini Magma','Tiny Toss','Mini Eruption','Baby Meteor'],
+  'Pet-Vac':['Small Suck','Puppy Pounce','Mini Vortex','Puppy Storm'],
+  'Small Fry':['Zap Bit','Bolt Bite','Mini Tesla','Static Pup'],
+  Drobit:['Drob Shot','Tiny Missile','Drob Barrage','Mini Bombing'],
+  'Gill Runt':['Bubble Pop','Mini Harpoon','Splash','Tidal Tot'],
+  'Trigger Snappy':['Snap Shot','Pistol Pinch','Snappy Barrage','Full Clip'],
+  'Whisper Elf':['Whisper Strike','Leaf Flick','Sprite Storm','Fae Burst'],
+  Barkley:['Bark Blast','Wag Smash','Timber','Dogpile'],
+  Thumpling:['Thumb Jab','Tiny Throw','Thumb Storm','Mega Thumb'],
+  'Mini-Jini':['Mini Slash','Genie Pop','Tiny Mist','Jinnlet'],
+  'Eye-Small':['Peek Beam','Little Bite','Mini Eye','Eye Storm'],
+  'King Pen':['Penguin Dive','Ice Skate','Penjoy Slam','Frozen Flight'],
+  'Tri-Tip':['Tri Spike','Chili Roll','Pepper Rush','Triple Threat'],
+  Chopscotch:['Scythe Chop','Punk Slash','Rockout','Scream Slash'],
+  'Boom Bloom':['Petal Blast','Bloom Shot','Boom Flower','Petal Storm'],
+  'Pit Boss':['Boss Slip','Whip Crack','Promotion Punch','Fired!'],
+  Barbella:['Bramble Whip','Thorn Kiss','Vine Crush','Rose Storm'],
+  'Air Strike':['Aerial Punch','Dive Kick','Strike Run','Operation Sky'],
+  Ember:['Ember Flare','Fire Pup','Kindle','Wildfire Blaze'],
+  Ambush:['Ambush Slash','Silk Cut','Trap Strike','Shadow Ambush'],
+  'Dr. Krankcase':['Goo Globs','Wood Chip','Goo Slam','Krank Factory'],
+  'Hood Sickle':['Sickle Throw','Reap','Grim Harvest','Soul Reap'],
+  'Tae Kwon Crow':['Crow Kick','Feather Flurry','TKC Blast','Crow Storm'],
+  'Golden Queen':['Gold Blast','Coin Toss','Golden Touch','Midas Storm'],
+  Wolfgang:['Howl','Bear Hug','Wolf Frenzy','Full Moon Rage'],
+  'Pain-Yatta':['Candy Cane Smash','Sugar Rush','Piñata Boom','Sweet Pain'],
+  Mysticat:['Claw Rake','Laser Eyes','Cat o\' Nine Tails','Nine Lives Cut'],
+  Starcast:['Star Bolt','Orb Toss','Cosmic Ray','Galaxy Slam'],
+  Buckshot:['Shell Blast','Ram Charge','Buck Shot','Big Buck'],
+  Aurora:['Aurora Beam','Shine','Northern Light','Dawn Aura'],
+  'Flare Wolf':['Flare Bite','Howl Flame','Wolf Fire','Blaze Pack'],
+  'Chompy Mage':['Chompy Toss','Chomp','Chompy Squad','Chompy Rain'],
+  'Bad Juju':['Juju Zap','Spirit Slam','Hex Totem','Juju Storm'],
+  'Grave Clobber':['Clobber Fist','Grave Slam','Tomb Stone','Earthquake Fist'],
+  'Blaster-Tron':['Blaster Beam','Missile Rain','Tron Blast','Mega Blaster'],
+  'Ro-Bow':['Arrow String','Bolt Shot','Robin Boom','Arrow Storm'],
+  'Chain Reaction':['Chain Slap','Spark Toss','Chain Blast','Reaction Chain'],
+  Kaos:['Kaos Zap','Portal Kick','Kaos Cannon','Kaos Doom'],
+  'Wild Storm':['Storm Cut','Lightning Dash','Squall','Tempest'],
+  Tidepool:['Tide Wave','Coral Smash','Deep Current','Tsunami'],
+  'Crash Bandicoot':['Spin','Board Smash','Wumpa Time','Trophy Storm'],
+  'Dr. Neo Cortex':['Nitro Gauntlet','Zap Grab','Cortex Power','Evil Genius Ray'],
+  Goldie:['Gold Glance','Sparkle','Gold Rush','Fountain Shine'],
+};
+
+/* ---------- raw roster ----------
+ * [name, charId, element, variantId, gameKey, opts] */
+const GAME_NAMES = { SA:"Spyro's Adventure", SG:'Giants', SF:'Swap Force', TT:'Trap Team', SC:'SuperChargers', IM:'Imaginators' };
+const RAW = [
+  ["Whirlwind",0,E.AIR,0,'SA'],["Sonic Boom",1,E.AIR,0,'SA'],["Warnado",2,E.AIR,0,'SA'],
+  ["Lightning Rod",3,E.AIR,0,'SA'],["Bash",4,E.EARTH,0,'SA'],["Terrafin",5,E.EARTH,0,'SA'],
+  ["Dino-Rang",6,E.EARTH,0,'SA'],["Prism Break",7,E.EARTH,0,'SA'],["Sunburn",8,E.FIRE,0,'SA'],
+  ["Eruptor",9,E.FIRE,0,'SA'],["Ignitor",10,E.FIRE,0,'SA'],["Flameslinger",11,E.FIRE,0,'SA'],
+  ["Zap",12,E.TECH,0,'SA'],["Wham-Shell",13,E.WATER,0,'SA'],["Gill Grunt",14,E.WATER,0,'SA'],
+  ["Slam Bam",15,E.WATER,0,'SA'],["Spyro",16,E.FIRE,0,'SA'],["Voodood",17,E.MAGIC,0,'SA'],
+  ["Double Trouble",18,E.TECH,0,'SA'],["Trigger Happy",19,E.TECH,0,'SA'],["Drobot",20,E.TECH,0,'SA'],
+  ["Drill Sergeant",21,E.EARTH,0,'SA'],["Boomer",22,E.TECH,0,'SA'],["Wrecking Ball",23,E.TECH,0,'SA'],
+  ["Camo",24,E.LIFE,0,'SA'],["Zook",25,E.TECH,0,'SA'],["Stealth Elf",26,E.LIFE,0,'SA'],
+  ["Stump Smash",27,E.LIFE,0,'SA'],["Dark Spyro",28,E.DARK,0,'SA'],["Hex",29,E.MAGIC,0,'SA'],
+  ["Chop Chop",30,E.UNDEAD,0,'SA'],["Ghost Roaster",31,E.UNDEAD,0,'SA'],["Cynder",32,E.AIR,0,'SA'],
+  ["Jet-Vac",100,E.AIR,4096,'SG',{giant:1}],["Swarm",101,E.LIGHT,4096,'SG',{giant:1}],
+  ["Crusher",102,E.EARTH,4096,'SG',{giant:1}],["Flashwing",103,E.MAGIC,4096,'SG',{giant:1}],
+  ["Hot Head",104,E.FIRE,4096,'SG',{giant:1}],["Hot Dog",105,E.FIRE,4096,'SG',{giant:1}],
+  ["Chill",106,E.WATER,4096,'SG',{giant:1}],["Thumpback",107,E.WATER,4096,'SG',{giant:1}],
+  ["Pop Fizz",108,E.MAGIC,4096,'SG',{giant:1}],["Ninjini",109,E.MAGIC,4096,'SG',{giant:1}],
+  ["Bouncer",110,E.TECH,4096,'SG',{giant:1}],["Sprocket",111,E.TECH,4096,'SG',{giant:1}],
+  ["Tree Rex",112,E.LIFE,4096,'SG',{giant:1}],["Shroomboom",113,E.LIFE,4096,'SG',{giant:1}],
+  ["Eye-Brawl",114,E.UNDEAD,4096,'SG',{giant:1}],["Fright Rider",115,E.UNDEAD,4096,'SG',{giant:1}],
+  ["Gusto",450,E.AIR,12288,'TT'],["Thunderbolt",451,E.TECH,12288,'TT'],["Fling Kong",452,E.EARTH,12288,'TT'],
+  ["Blades",453,E.AIR,12288,'TT'],["Wallop",454,E.WATER,12288,'TT'],["Head Rush",455,E.EARTH,12288,'TT'],
+  ["Fist Bump",456,E.EARTH,12288,'TT'],["Rocky Roll",457,E.EARTH,12288,'TT'],["Wildfire",458,E.FIRE,12288,'TT'],
+  ["Ka-Boom",459,E.FIRE,12288,'TT'],["Trail Blazer",460,E.FIRE,12288,'TT'],["Torch",461,E.FIRE,12288,'TT'],
+  ["Snap Shot",462,E.WATER,12288,'TT'],["Lob-Star",463,E.TECH,12288,'TT'],["Flip Wreck",464,E.WATER,12288,'TT'],
+  ["Echo",465,E.TECH,12288,'TT'],["Blastermind",466,E.MAGIC,12288,'TT'],["Enigma",467,E.MAGIC,12288,'TT'],
+  ["Déjà Vu",468,E.MAGIC,12288,'TT'],["Cobra Cadabra",469,E.MAGIC,12288,'TT'],["Jawbreaker",470,E.EARTH,12288,'TT'],
+  ["Gearshift",471,E.TECH,12288,'TT'],["Chopper",472,E.TECH,12288,'TT'],["Tread Head",473,E.TECH,12288,'TT'],
+  ["Bushwhack",474,E.LIFE,12288,'TT'],["Tuff Luck",475,E.LIFE,12288,'TT'],["Food Fight",476,E.LIFE,12288,'TT'],
+  ["High Five",477,E.LIFE,12288,'TT'],["Krypt King",478,E.UNDEAD,12288,'TT'],["Short Cut",479,E.EARTH,12288,'TT'],
+  ["Bat Spin",480,E.AIR,12288,'TT'],["Funny Bone",481,E.UNDEAD,12288,'TT'],["Knight Light",482,E.LIGHT,12288,'TT'],
+  ["Spotlight",483,E.LIGHT,12288,'TT'],["Knight Mare",484,E.DARK,12288,'TT'],["Blackout",485,E.DARK,12288,'TT'],
+  ["Bop",502,E.AIR,12288,'TT',{mini:1}],["Spry",503,E.AIR,12288,'TT',{mini:1}],["Hijinx",504,E.UNDEAD,12288,'TT',{mini:1}],
+  ["Terrabite",505,E.EARTH,12288,'TT',{mini:1}],["Breeze",506,E.AIR,12288,'TT',{mini:1}],["Weeruptor",507,E.FIRE,12288,'TT',{mini:1}],
+  ["Pet-Vac",508,E.AIR,12288,'TT',{mini:1}],["Small Fry",509,E.TECH,12288,'TT',{mini:1}],["Drobit",510,E.TECH,12288,'TT',{mini:1}],
+  ["Gill Runt",511,E.WATER,12288,'TT',{mini:1}],["Trigger Snappy",519,E.TECH,12288,'TT',{mini:1}],
+  ["Whisper Elf",526,E.LIFE,12288,'TT',{mini:1}],["Barkley",540,E.LIFE,12288,'TT',{mini:1}],
+  ["Thumpling",541,E.LIFE,12288,'TT',{mini:1}],["Mini-Jini",542,E.MAGIC,12288,'TT',{mini:1}],["Eye-Small",543,E.UNDEAD,12288,'TT',{mini:1}],
+  ["King Pen",601,E.WATER,20480,'IM',{sensei:1}],["Tri-Tip",602,E.EARTH,20480,'IM',{sensei:1}],
+  ["Chopscotch",603,E.UNDEAD,20480,'IM',{sensei:1}],["Boom Bloom",604,E.LIFE,20480,'IM',{sensei:1}],
+  ["Pit Boss",605,E.TECH,20480,'IM',{sensei:1}],["Barbella",606,E.LIFE,20480,'IM',{sensei:1}],
+  ["Air Strike",607,E.AIR,20480,'IM',{sensei:1}],["Ember",608,E.FIRE,20480,'IM',{sensei:1}],
+  ["Ambush",609,E.DARK,20480,'IM',{sensei:1}],["Dr. Krankcase",610,E.TECH,20480,'IM',{sensei:1}],
+  ["Hood Sickle",611,E.UNDEAD,20480,'IM',{sensei:1}],["Tae Kwon Crow",612,E.FIRE,20480,'IM',{sensei:1}],
+  ["Golden Queen",613,E.EARTH,20480,'IM',{sensei:1}],["Wolfgang",614,E.DARK,20480,'IM',{sensei:1}],
+  ["Pain-Yatta",615,E.LIFE,20480,'IM',{sensei:1}],["Mysticat",616,E.MAGIC,20480,'IM',{sensei:1}],
+  ["Starcast",617,E.LIGHT,20480,'IM',{sensei:1}],["Buckshot",618,E.UNDEAD,20480,'IM',{sensei:1}],
+  ["Aurora",619,E.LIGHT,20480,'IM',{sensei:1}],["Flare Wolf",620,E.FIRE,20480,'IM',{sensei:1}],
+  ["Chompy Mage",621,E.LIFE,20480,'IM',{sensei:1}],["Bad Juju",622,E.UNDEAD,20480,'IM',{sensei:1}],
+  ["Grave Clobber",623,E.EARTH,20480,'IM',{sensei:1}],["Blaster-Tron",624,E.TECH,20480,'IM',{sensei:1}],
+  ["Ro-Bow",625,E.TECH,20480,'IM',{sensei:1}],["Chain Reaction",626,E.FIRE,20480,'IM',{sensei:1}],
+  ["Kaos",627,E.DARK,20480,'IM',{sensei:1}],["Wild Storm",628,E.AIR,20480,'IM',{sensei:1}],
+  ["Tidepool",629,E.WATER,20480,'IM',{sensei:1}],["Crash Bandicoot",630,E.EARTH,20480,'IM'],
+  ["Dr. Neo Cortex",631,E.TECH,20480,'IM'],["Goldie",699,E.MAGIC,20480,'IM',{mini:1}],
+  ["Jet",1000,E.AIR,8192,'SF',{swap:'Top'}],["Ranger",1001,E.LIFE,8192,'SF',{swap:'Top'}],
+  ["Rouser",1002,E.AIR,8192,'SF',{swap:'Top'}],["Stone",1003,E.EARTH,8192,'SF',{swap:'Top'}],
+  ["Zone",1004,E.TECH,8192,'SF',{swap:'Top'}],["Kraken",1005,E.WATER,8192,'SF',{swap:'Top'}],
+  ["Bomb",1006,E.FIRE,8192,'SF',{swap:'Top'}],["Drilla",1007,E.EARTH,8192,'SF',{swap:'Top'}],
+  ["Loop",1008,E.LIFE,8192,'SF',{swap:'Top'}],["Shadow",1009,E.DARK,8192,'SF',{swap:'Top'}],
+  ["Charge",1010,E.TECH,8192,'SF',{swap:'Top'}],["Rise",1011,E.WATER,8192,'SF',{swap:'Top'}],
+  ["Shift",1012,E.MAGIC,8192,'SF',{swap:'Top'}],["Shake",1013,E.EARTH,8192,'SF',{swap:'Top'}],
+  ["Blade",1014,E.AIR,8192,'SF',{swap:'Top'}],["Buckler",1015,E.LIGHT,8192,'SF',{swap:'Top'}],
+  ["Boom",2000,E.FIRE,8192,'SF',{swap:'Bottom'}],["Free",2001,E.AIR,8192,'SF',{swap:'Bottom'}],
+  ["Rubble",2002,E.EARTH,8192,'SF',{swap:'Bottom'}],["Doom",2003,E.DARK,8192,'SF',{swap:'Bottom'}],
+  ["Blast",2004,E.TECH,8192,'SF',{swap:'Bottom'}],["Fire",2005,E.FIRE,8192,'SF',{swap:'Bottom'}],
+  ["Stink",2006,E.LIFE,8192,'SF',{swap:'Bottom'}],["Grilla",2007,E.LIFE,8192,'SF',{swap:'Bottom'}],
+  ["Hoot",2008,E.AIR,8192,'SF',{swap:'Bottom'}],["Trap",2009,E.UNDEAD,8192,'SF',{swap:'Bottom'}],
+  ["Magna",2010,E.TECH,8192,'SF',{swap:'Bottom'}],["Spy",2011,E.TECH,8192,'SF',{swap:'Bottom'}],
+  ["Night",2012,E.DARK,8192,'SF',{swap:'Bottom'}],["Rattle",2013,E.UNDEAD,8192,'SF',{swap:'Bottom'}],
+  ["Freeze",2014,E.WATER,8192,'SF',{swap:'Bottom'}],["Wash",2015,E.WATER,8192,'SF',{swap:'Bottom'}],
+  ["Scratch",3000,E.LIFE,8192,'SF',{swap:'Top'}],["Pop Thorn",3001,E.AIR,8192,'SF',{swap:'Top'}],
+  ["Slobber Tooth",3002,E.EARTH,8192,'SF',{swap:'Top'}],["Scorp",3003,E.UNDEAD,8192,'SF',{swap:'Top'}],
+  ["Fryno",3004,E.FIRE,8192,'SF',{swap:'Top'}],["Smolderdash",3005,E.FIRE,8192,'SF',{swap:'Top'}],
+  ["Bumble Blast",3006,E.LIFE,8192,'SF',{swap:'Top'}],["Zoo Lou",3007,E.LIFE,8192,'SF',{swap:'Top'}],
+  ["Dune Bug",3008,E.EARTH,8192,'SF',{swap:'Top'}],["Star Strike",3009,E.MAGIC,8192,'SF',{swap:'Top'}],
+  ["Countdown",3010,E.TECH,8192,'SF',{swap:'Top'}],["Wind-Up",3011,E.TECH,8192,'SF',{swap:'Top'}],
+  ["Roller Brawl",3012,E.UNDEAD,8192,'SF',{swap:'Top'}],["Grim Creeper",3013,E.UNDEAD,8192,'SF',{swap:'Top'}],
+  ["Rip Tide",3014,E.WATER,8192,'SF',{swap:'Top'}],["Punk Shock",3015,E.WATER,8192,'SF',{swap:'Top'}],
+  ["Fiesta",3400,E.LIFE,16640,'SC',{supercharger:1}],["High Volt",3401,E.AIR,16640,'SC',{supercharger:1}],
+  ["Splat",3402,E.MAGIC,16640,'SC',{supercharger:1}],["Stormblade",3406,E.AIR,16640,'SC',{supercharger:1}],
+  ["Smash Hit",3411,E.EARTH,16640,'SC',{supercharger:1}],["Spitfire",3412,E.FIRE,16640,'SC',{supercharger:1}],
+  ["Hurricane Jet-Vac",3413,E.AIR,16640,'SC',{supercharger:1}],["Double Dare Trigger Happy",3414,E.TECH,16640,'SC',{supercharger:1}],
+  ["Super Shot Stealth Elf",3415,E.LIFE,16640,'SC',{supercharger:1}],["Shark Shooter Terrafin",3416,E.EARTH,16640,'SC',{supercharger:1}],
+  ["Bone Bash Roller Brawl",3417,E.UNDEAD,16640,'SC',{supercharger:1}],["Big Bubble Pop Fizz",3420,E.MAGIC,16640,'SC',{supercharger:1}],
+  ["Lava Lance Eruptor",3421,E.FIRE,16640,'SC',{supercharger:1}],["Deep Dive Gill Grunt",3422,E.WATER,16640,'SC',{supercharger:1}],
+  ["Turbo Charge Donkey Kong",3423,E.EARTH,16640,'SC',{supercharger:1}],["Hammer Slam Bowser",3424,E.FIRE,16640,'SC',{supercharger:1}],
+  ["Dive-Clops",3425,E.WATER,16640,'SC',{supercharger:1}],["Astroblast",3426,E.TECH,16640,'SC',{supercharger:1}],
+  ["Nightfall",3427,E.DARK,16640,'SC',{supercharger:1}],["Thrillipede",3428,E.LIFE,16640,'SC',{supercharger:1}],
+  // Trap Team capturable villains (trap-tag roster)
+  ["Chef Pepper Jack",3440,E.FIRE,12288,'TT',{trap:1}],["Stratosphere",3441,E.AIR,12288,'TT',{trap:1}],
+  ["Cap'n Cluck",3442,E.AIR,12288,'TT',{trap:1}],["Threatpack",3444,E.TECH,12288,'TT',{trap:1}],
+  ["Moneybone",3452,E.UNDEAD,12288,'TT',{trap:1}],["Broccoli Guy",3456,E.LIFE,12288,'TT',{trap:1}],
+  ["Mesmeralda",3460,E.MAGIC,12288,'TT',{trap:1}],["Captain Frightbeard",3461,E.UNDEAD,12288,'TT',{trap:1}],
+  ["Spellslamzer",3463,E.MAGIC,12288,'TT',{trap:1}],["The Gulper",3465,E.UNDEAD,12288,'TT',{trap:1}],
+  ["Noodles",3466,E.UNDEAD,12288,'TT',{trap:1}],
+];
+
+/* trap tag villain bytes -> roster name (from Runes trap format docs) */
+const TRAP_VILLAIN_BYTES = {
+  0:'Chef Pepper Jack', 1:'Stratosphere', 2:"Cap'n Cluck", 3:'Wolfgang', 4:'Threatpack',
+  5:'Hood Sickle', 6:'Bad Juju', 10:'Glumshanks', 11:'Dragon Hunter', 12:'Moneybone',
+  13:'Chompy Mage', 14:'Dr. Krankcase', 15:'Pain-Yatta', 16:'Broccoli Guy', 20:'Mesmeralda',
+  21:'Captain Frightbeard', 22:'Golden Queen', 23:'Spellslamzer', 24:'Chill Bill',
+  25:'The Gulper', 26:'Noodles', 27:'Kaos',
+};
+
+/* extra villain-only fighters for campaign / traps not in RAW */
+const EXTRA_VILLAINS = {
+  Glumshanks:{el:E.TECH,game:'TT',mini:0}, 'Dragon Hunter':{el:E.EARTH,game:'TT'},
+  'Broccoli Guy':{el:E.LIFE,game:'TT'}, Chill:{el:E.WATER,game:'SG'},
+};
+
+function moveKit(name, el) {
+  const f = FLAVOR[name] || [name+' Strike', name+' Slam', name+' Surge', name+' Finale'];
+  return {
+    basics: [
+      { name:f[0], el, pow:10, charge:10 },
+      { name:f[1], el, pow:13, charge:7 },
+    ],
+    special: { name:f[2], el, pow:24, cost:35 },
+    ultimate: { name:f[3], el, pow:46 },
+  };
+}
+
+const ROSTER = RAW.map(([name, charId, el, variant, game, opts]) => {
+  opts = opts || {};
+  const mini = !!opts.mini, giant = !!opts.giant;
+  return {
+    name, charId, el, variant, game, gameName: GAME_NAMES[game],
+    swap: opts.swap || null, mini, giant,
+    sensei: !!opts.sensei, trap: !!opts.trap, supercharger: !!opts.supercharger,
+    maxHp: mini ? 70 : giant ? 135 : 100,
+    atk: mini ? 9 : giant ? 12 : 10,
+    kit: moveKit(name, el),
+  };
+});
+
+function fighterFromRoster(fig, hpScale) {
+  return {
+    fig, name: fig.name, el: fig.el, kit: fig.kit,
+    maxHp: Math.round(fig.maxHp * (hpScale||1)), hp: Math.round(fig.maxHp * (hpScale||1)),
+    atk: fig.atk, ult: 0, energy: 30, fainted: false, serial: null,
+  };
+}
+function villainFighter(name, hpScale) {
+  const v = EXTRA_VILLAINS[name];
+  const fig = ROSTER.find(f => f.name === name);
+  const el = (fig && fig.el) || (v && v.el) || E.DARK;
+  const f = fighterFromRoster(fig || {
+    name, el, charId: 9999, variant: 0, gameName: 'Villain', kit: moveKit(name, el),
+    maxHp: 100, atk: 10, mini:0, giant:0, swap:null,
+  }, hpScale);
+  return f;
+}
+
+/* =====================================================================
+   SCREENS / NAV
+   ===================================================================== */
+let prevScreen = 'menu';
+function go(id) {
+  const cur = document.querySelector('.screen.active');
+  if (cur && cur.id !== id) prevScreen = cur.id;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'roster') renderRoster();
+  if (id === 'portal') renderPortalScreen();
+  if (id === 'campaign') renderCampaign();
+  if (id === 'team') renderTeamSlots();
+}
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+function showHowTo() { go('howto'); }
+
+/* element chart in how-to */
+(function buildChart() {
+  const tbl = document.getElementById('chartTable');
+  let html = '<tr><th style="padding:2px 6px">×</th>' + EL_ORDER.map(e =>
+    `<td style="padding:2px 6px;color:${ELEMS[e].color}">${e[0]}</td>`).join('') + '</tr>';
+  for (const a of EL_ORDER) {
+    html += `<tr><td style="color:${ELEMS[a].color};padding:2px 6px"><b>${a}</b></td>` +
+      EL_ORDER.map(d => {
+        const m = elemMult(a, d);
+        const mark = m === 2 ? '▲' : m === 0.5 ? '▽' : '·';
+        const col = m === 2 ? '#6fe07f' : m === 0.5 ? '#ff6f6f' : '#556';
+        return `<td style="padding:2px 6px;color:${col};text-align:center">${mark}</td>`;
+      }).join('') + '</tr>';
+  }
+  html += '<tr><td colspan="11" class="dim" style="padding-top:4px">▲ = ×2 damage &nbsp; ▽ = ×½ damage (row attacks column)</td></tr>';
+  tbl.innerHTML = html;
+})();
+
+/* =====================================================================
+   FIGURE SPRITES (canvas-drawn per element)
+   ===================================================================== */
+function drawFigure(canvas, fighter, size) {
+  size = size || 72;
+  canvas.width = size; canvas.height = size;
+  const c = canvas.getContext('2d');
+  const el = fighter.el, col = ELEMS[el].color;
+  const s = size / 72;
+  // body
+  const grad = c.createLinearGradient(0, 10*s, 0, 66*s);
+  grad.addColorStop(0, col); grad.addColorStop(1, shade(col, -45));
+  c.fillStyle = grad;
+  c.beginPath();
+  const w = fighter.fig && fighter.fig.mini ? 20*s : 24*s;
+  roundRect(c, 36*s - w, 26*s, w*2, 40*s, 12*s);
+  c.fill();
+  // head
+  c.beginPath(); c.arc(36*s, 20*s, 14*s, 0, Math.PI*2); c.fill();
+  // eyes
+  c.fillStyle = '#fff';
+  c.beginPath(); c.arc(31*s, 18*s, 4*s, 0, Math.PI*2); c.arc(41*s, 18*s, 4*s, 0, Math.PI*2); c.fill();
+  c.fillStyle = '#111';
+  c.beginPath(); c.arc(32*s, 18*s, 2*s, 0, Math.PI*2); c.arc(42*s, 18*s, 2*s, 0, Math.PI*2); c.fill();
+  // element emblem on chest
+  c.fillStyle = 'rgba(255,255,255,0.85)';
+  c.font = `${14*s}px sans-serif`; c.textAlign = 'center';
+  c.fillText(ELEMS[el].glyph, 36*s, 52*s);
+  // aura ring
+  c.strokeStyle = col; c.globalAlpha = 0.5; c.lineWidth = 2*s;
+  c.beginPath(); c.ellipse(36*s, 66*s, 20*s, 5*s, 0, 0, Math.PI*2); c.stroke();
+  c.globalAlpha = 1;
+}
+function roundRect(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x+r, y); c.arcTo(x+w, y, x+w, y+h, r); c.arcTo(x+w, y+h, x, y+h, r);
+  c.arcTo(x, y+h, x, y, r); c.arcTo(x, y, x+w, y, r); c.closePath();
+}
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = (n >> 16) + amt, g = ((n >> 8) & 255) + amt, b = (n & 255) + amt;
+  r = Math.max(0, Math.min(255, r)); g = Math.max(0, Math.min(255, g)); b = Math.max(0, Math.min(255, b));
+  return `rgb(${r},${g},${b})`;
+}
+
+/* =====================================================================
+   TEAM STATE
+   ===================================================================== */
+let team = [null, null, null];           // roster figures chosen
+let scannedSerials = new Map();          // serial -> figure name (session scans)
+let teamBySerial = new Map();            // serial -> team slot idx (live portal team)
+
+function addFigure(fig) {
+  if (team.includes(fig)) { toast(fig.name + ' is already on your team'); return false; }
+  const idx = team.indexOf(null);
+  if (idx === -1) { toast('Team is full — tap a slot to clear it first'); return false; }
+  team[idx] = fig;
+  renderTeamSlots();
+  return true;
+}
+function clearSlot(i) { team[i] = null; renderTeamSlots(); }
+
+function renderTeamSlots() {
+  const box = document.getElementById('teamSlots');
+  box.innerHTML = '';
+  team.forEach((fig, i) => {
+    const d = document.createElement('div');
+    d.className = 'slot' + (fig ? ' filled' : '');
+    if (fig) {
+      const cv = document.createElement('canvas');
+      drawFigure(cv, fig, 56);
+      d.appendChild(cv);
+      const nm = document.createElement('div');
+      nm.innerHTML = `<b>${fig.name}</b><br><span style="color:${ELEMS[fig.el].color}">${ELEMS[fig.el].glyph} ${fig.el}</span>`;
+      d.appendChild(nm);
+      d.onclick = () => clearSlot(i);
+    } else {
+      d.innerHTML = '<div style="font-size:24px">＋</div><div>Slot ' + (i+1) + '</div>';
+      d.onclick = () => go('roster');
+    }
+    box.appendChild(d);
+  });
+  document.getElementById('fightBtn').disabled = !team.some(Boolean);
+}
+
+/* =====================================================================
+   BATTLE ENGINE
+   ===================================================================== */
+let battle = null;
+let battleMode = 'campaign';  // 'campaign' | 'training'
+let campaignStage = 0;
+
+function makeEnemyTeam(stage) {
+  // stage ladder: 8 stages, escalating
+  const STAGES = [
+    { name:'Rock Pile Patrol', foes:[['Bash',0.8],['Dino-Rang',0.8]], scale:0.8 },
+    { name:'Fire Belly Gauntlet', foes:[['Eruptor',1],['Sunburn',0.9],['Hot Head',0.9]], scale:0.9 },
+    { name:'Kaos\'s Scheme I', foes:[['Chill',1],['Wallop',1],['Ka-Boom',1]], scale:1 },
+    { name:'Trap Team Trouble', foes:[['Chef Pepper Jack',1],['Chompy Mage',1],['Dr. Krankcase',1]], scale:1.05 },
+    { name:'Earth & Sky Titans', foes:[['Tree Rex',1],['Crusher',1],['Swarm',1]], scale:1.1 },
+    { name:'Kaos\'s Scheme II', foes:[['Bad Juju',1.1],['Golden Queen',1.1],['Wolfgang',1.1]], scale:1.15 },
+    { name:'Doom Raiders', foes:[['Nightfall',1.2],['Astroblast',1.2],['Kaos',1.1]], scale:1.2 },
+    { name:'The Ultimate Kaos', foes:[['Kaos',1.3],['Golden Queen',1.2],['Chompy Mage',1.2],['Hood Sickle',1.2]], scale:1.25 },
+  ];
+  const st = STAGES[Math.min(stage, STAGES.length - 1)];
+  return { st, foes: st.foes.map(([n, s]) => villainFighter(n, s)) };
+}
+let campaignUnlocked = 0;
+try { campaignUnlocked = parseInt(localStorage.getItem('skystadium_stage') || '0', 10) || 0; } catch (e) {}
+
+function startTraining() {
+  battleMode = 'training';
+  go('team');
+}
+function startCampaignStage(stage) {
+  if (stage > campaignUnlocked) { toast('Beat the earlier stages first!'); return; }
+  campaignStage = stage;
+  battleMode = 'campaign';
+  go('team');
+}
+
+function beginBattle() {
+  const allies = team.filter(Boolean).map(f => fighterFromRoster(f, 1));
+  if (!allies.length) { toast('Pick at least one figure!'); return; }
+  let foes;
+  if (battleMode === 'training') {
+    foes = [villainFighter('Chill', 0.9)];  // practice dummy
+  } else {
+    foes = makeEnemyTeam(campaignStage).foes;
+  }
+  battle = {
+    allies, foes,
+    ai: 0, bi: 0, turn: 1, over: false, busy: false,
+    stageName: battleMode === 'training' ? 'Training Dojo' : makeEnemyTeam(campaignStage).st.name,
+  };
+  go('battleScreen');
+  logB(`⚔ Battle! <b>${battle.stageName}</b> — turn 1. ${battle.foes.map(f=>f.name).join(', ')} appear!`);
+  renderBattle();
+}
+
+function activeAlly() {
+  while (battle.ai < battle.allies.length && battle.allies[battle.ai].fainted) battle.ai++;
+  return battle.allies[battle.ai] || null;
+}
+function activeFoe() {
+  while (battle.bi < battle.foes.length && battle.foes[battle.bi].fainted) battle.bi++;
+  return battle.foes[battle.bi] || null;
+}
+
+function logB(html) {
+  const el = document.getElementById('battleLog');
+  const p = document.createElement('div');
+  p.innerHTML = html;
+  el.appendChild(p);
+  el.scrollTop = el.scrollHeight;
+  while (el.children.length > 40) el.removeChild(el.firstChild);
+}
+
+function floatDmg(targetElId, text, color) {
+  const host = document.getElementById(targetElId);
+  if (!host) return;
+  const r = host.getBoundingClientRect();
+  const d = document.createElement('div');
+  d.className = 'float-dmg'; d.textContent = text; d.style.color = color;
+  d.style.left = (r.left + r.width/2 - 14) + 'px';
+  d.style.top = (r.top - 6) + 'px';
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 950);
+}
+
+function calcDamage(att, def, move) {
+  const m = elemMult(move.el, def.el);
+  let dmg = (move.pow + att.atk) * (0.9 + Math.random() * 0.25);
+  dmg *= m;
+  return { dmg: Math.max(1, Math.round(dmg)), m };
+}
+
+function doAttack(att, def, move, attElId, defElId) {
+  const { dmg, m } = calcDamage(att, def, move);
+  def.hp = Math.max(0, def.hp - dmg);
+  const col = m >= 2 ? '#6fe07f' : m <= 0.5 ? '#ff9f6f' : '#fff';
+  floatDmg(defElId, '-' + dmg + (m >= 2 ? ' ▲' : m <= 0.5 ? ' ▽' : ''), col);
+  let note = '';
+  if (m >= 2) note = ' <b style="color:#6fe07f">It\'s super effective!</b>';
+  else if (m <= 0.5) note = ' <span style="color:#ff9f6f">Not very effective…</span>';
+  logB(`<b>${att.name}</b> used <b style="color:${ELEMS[move.el].color}">${move.name}</b> for ${dmg}.${note}`);
+  // charge meters
+  att.ult = Math.min(100, att.ult + (move.pow >= 40 ? 0 : 14));
+  def.ult = Math.min(100, def.ult + 9);
+  if (move.chargeGain) att.energy = Math.min(100, att.energy + move.chargeGain);
+  if (def.hp <= 0) {
+    def.fainted = true;
+    logB(`💀 <b>${def.name}</b> was defeated!`);
+  }
+}
+
+function playerMove(move) {
+  if (!battle || battle.over || battle.busy) return;
+  const att = activeAlly(), def = activeFoe();
+  if (!att || !def) return;
+  if (move.type === 'special' && att.energy < move.cost) { toast('Not enough energy!'); return; }
+  battle.busy = true;
+  renderBattle();
+  if (move.type === 'special') att.energy -= move.cost;
+  doAttack(att, def, move, 'allySide', 'foeSide');
+  renderBattle();
+  afterPlayerAction();
+}
+
+function playerUltimate() {
+  if (!battle || battle.over || battle.busy) return;
+  const att = activeAlly();
+  if (!att || att.ult < 100) { toast('Ultimate not charged yet!'); return; }
+  battle.busy = true;
+  att.ult = 0;
+  const mv = att.kit.ultimate;
+  logB(`🌟 <b>${att.name}</b> unleashes their <b style="color:gold">ULTIMATE — ${mv.name}</b>!`);
+  doAttack(att, activeFoe(), mv, 'allySide', 'foeSide');
+  renderBattle();
+  afterPlayerAction();
+}
+
+function playerSwap(slot) {
+  if (!battle || battle.over || battle.busy) return;
+  if (slot === battle.ai) return;
+  const f = battle.allies[slot];
+  if (!f || f.fainted) { toast('That figure can\'t fight!'); return; }
+  battle.busy = true;
+  battle.ai = slot;
+  logB(`🔄 You swap in <b>${f.name}</b>! (uses your turn)`);
+  renderBattle();
+  // enemy gets a free hit
+  enemyTurn(true);
+  battle.busy = false;
+  if (!checkEnd()) {
+    const a = activeAlly();
+    if (a) a.energy = Math.min(100, a.energy + 12);
+    battle.turn++;
+    renderBattle();
+  }
+}
+
+function afterPlayerAction() {
+  setTimeout(() => {
+    enemyTurn(false);
+    battle.busy = false;
+    if (!checkEnd()) {
+      // new turn: energy regen
+      const a = activeAlly();
+      if (a) a.energy = Math.min(100, a.energy + 12);
+      battle.allies.forEach(f => { if (!f.fainted) f.energy = Math.min(100, f.energy + 6); });
+      battle.turn++;
+      renderBattle();
+    }
+  }, 650);
+}
+
+function enemyTurn(freeHit) {
+  if (!battle || battle.over) return;
+  const foe = activeFoe(), ally = activeAlly();
+  if (!foe || !ally) return;
+  // pick move: ultimate if charged, else random basic, occasional special
+  let mv;
+  if (foe.ult >= 100) { foe.ult = 0; mv = Object.assign({type:'ultimate'}, foe.kit.ultimate); logB(`🌟 <b>${foe.name}</b> unleashes <b style="color:gold">${mv.name}</b>!`); }
+  else if (foe.energy >= 35 && Math.random() < 0.35) { foe.energy -= 35; mv = Object.assign({type:'special'}, foe.kit.special); }
+  else mv = Object.assign({type:'basic'}, foe.kit.basics[Math.random() < 0.5 ? 0 : 1]);
+  const before = ally.hp;
+  doAttack(foe, ally, mv, 'foeSide', 'allySide');
+  const dealt = before - ally.hp;
+  logB(`<span class="dim">💥 ${foe.name} hits back for ${dealt}.</span>`);
+  if (freeHit) logB(`<span class="dim">(swap-in gives the enemy a free hit)</span>`);
+  renderBattle();
+}
+
+function checkEnd() {
+  const alliesAlive = battle.allies.some(f => !f.fainted);
+  const foesAlive = battle.foes.some(f => !f.fainted);
+  if (alliesAlive && foesAlive) return false;
+  battle.over = true;
+  const won = foesAlive === false;
+  setTimeout(() => {
+    document.getElementById('resultTitle').textContent = won ? '🏆 VICTORY!' : '💀 DEFEAT';
+    document.getElementById('resultTitle').style.color = won ? 'var(--gold)' : 'var(--bad)';
+    let sub = won ? `${battle.stageName} cleared!` : 'Your team was wiped out…';
+    if (won && battleMode === 'campaign') {
+      if (campaignStage === campaignUnlocked && campaignUnlocked < 7) {
+        campaignUnlocked++;
+        try { localStorage.setItem('skystadium_stage', String(campaignUnlocked)); } catch (e) {}
+        sub += ` Stage ${campaignStage + 2} unlocked!`;
+      } else if (campaignStage === 7) sub = 'You beat the entire campaign! Kaos is finished.';
+    }
+    document.getElementById('resultSub').textContent = sub;
+    go('result');
+  }, 900);
+  return true;
+}
+
+function afterResult(what) {
+  if (what === 'again') {
+    if (battleMode === 'campaign') startCampaignStage(campaignStage);
+    else go('team');
+  }
+}
+
+/* ---------- battle rendering ---------- */
+function fighterCard(f, isAlly, idx) {
+  const d = document.createElement('div');
+  const active = isAlly ? idx === battle.ai : idx === battle.bi;
+  d.className = 'fighter' + (active ? ' active' : '') + (f.fainted ? ' fainted' : '');
+  d.id = (isAlly ? 'ally' : 'foe') + idx;
+  const cv = document.createElement('canvas');
+  drawFigure(cv, f, 64);
+  d.appendChild(cv);
+  const nm = document.createElement('div');
+  nm.className = 'fname';
+  nm.innerHTML = `${ELEMS[f.el].glyph} ${f.name}`;
+  d.appendChild(nm);
+  const hp = document.createElement('div');
+  hp.className = 'hpbar' + (isAlly ? '' : ' enemy');
+  hp.innerHTML = `<div style="width:${Math.round(f.hp / f.maxHp * 100)}%"></div>`;
+  d.appendChild(hp);
+  const ub = document.createElement('div');
+  ub.className = 'ultbar';
+  ub.innerHTML = `<div style="width:${f.ult}%"></div>`;
+  d.appendChild(ub);
+  const hint = document.createElement('div');
+  hint.className = 'fhint';
+  hint.textContent = f.fainted ? 'KO' : `${f.hp}/${f.maxHp}`;
+  d.appendChild(hint);
+  if (isAlly && active) d.onclick = () => toast(`${f.name} — ${f.el} · Energy ${f.energy} · Ult ${f.ult}%`);
+  return d;
+}
+
+function renderBattle() {
+  if (!battle) return;
+  const allySide = document.getElementById('allySide');
+  const foeSide = document.getElementById('foeSide');
+  allySide.innerHTML = ''; foeSide.innerHTML = '';
+  battle.allies.forEach((f, i) => allySide.appendChild(fighterCard(f, true, i)));
+  battle.foes.forEach((f, i) => foeSide.appendChild(fighterCard(f, false, i)));
+
+  const act = activeAlly();
+  const mb = document.getElementById('moveBtns');
+  mb.innerHTML = '';
+  if (act && !battle.over) {
+    act.kit.basics.forEach(mv => {
+      const b = document.createElement('button');
+      b.innerHTML = `${ELEMS[mv.el].glyph} ${mv.name}<span class="mpow">${mv.pow} pw</span>`;
+      b.onclick = () => playerMove(Object.assign({type:'basic'}, mv));
+      b.disabled = battle.busy;
+      mb.appendChild(b);
+    });
+    const sp = act.kit.special;
+    const sb = document.createElement('button');
+    sb.className = 'gold';
+    sb.innerHTML = `✦ ${sp.name}<span class="mpow">${sp.cost}⚡</span>`;
+    sb.disabled = battle.busy || act.energy < sp.cost;
+    sb.onclick = () => playerMove(Object.assign({type:'special'}, sp));
+    mb.appendChild(sb);
+    const ub = document.createElement('button');
+    ub.innerHTML = `🌟 ULTIMATE: ${act.kit.ultimate.name}<span class="mpow">${act.ult}%</span>`;
+    ub.disabled = battle.busy || act.ult < 100;
+    if (act.ult >= 100) ub.style.background = 'linear-gradient(180deg,#8f3ab8,#5a1f78)';
+    ub.onclick = playerUltimate;
+    mb.appendChild(ub);
+  }
+  document.getElementById('energyLabel').textContent = act ? `⚡ Energy: ${act.energy}/100 · 🌟 Ult charge: ${act.ult}%` : '';
+  document.getElementById('turnLabel').textContent = `Turn ${battle.turn}`;
+
+  // swap buttons for benched allies
+  const ex = document.getElementById('battleExtra');
+  ex.innerHTML = '';
+  battle.allies.forEach((f, i) => {
+    if (i === battle.ai || f.fainted) return;
+    const b = document.createElement('button');
+    b.textContent = `🔄 Swap to ${f.name}`;
+    b.onclick = () => playerSwap(i);
+    b.disabled = battle.busy;
+    ex.appendChild(b);
+  });
+}
+
+/* =====================================================================
+   ROSTER BROWSER
+   ===================================================================== */
+(function initRosterFilter() {
+  const sel = document.getElementById('rosterGame');
+  for (const k in GAME_NAMES) {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = GAME_NAMES[k];
+    sel.appendChild(o);
+  }
+  const sim = document.getElementById('simFigure');
+  ROSTER.forEach((f, i) => {
+    const o = document.createElement('option');
+    o.value = i; o.textContent = `${f.name} (#${f.charId} · ${f.el})`;
+    sim.appendChild(o);
+  });
+})();
+
+function renderRoster() {
+  const q = document.getElementById('rosterFilter').value.toLowerCase().trim();
+  const g = document.getElementById('rosterGame').value;
+  const grid = document.getElementById('rosterGrid');
+  grid.innerHTML = '';
+  const list = ROSTER.filter(f => {
+    if (g && f.game !== g) return false;
+    if (!q) return true;
+    return (f.name + ' ' + f.el + ' ' + f.gameName).toLowerCase().includes(q);
+  });
+  for (const f of list) {
+    const d = document.createElement('div');
+    d.className = 'rcard';
+    const cv = document.createElement('canvas');
+    drawFigure(cv, f, 44);
+    d.appendChild(cv);
+    const badges = [];
+    if (f.swap) badges.push(f.swap === 'Top' ? '⇅' : '⇊');
+    if (f.mini) badges.push('M');
+    if (f.giant) badges.push('G');
+    if (f.trap) badges.push('🔒');
+    if (f.supercharger) badges.push('SC');
+    d.innerHTML += `<div class="rn">${f.name}</div>
+      <div style="color:${ELEMS[f.el].color}">${ELEMS[f.el].glyph} ${f.el}</div>
+      <div class="dim">#${f.charId} ${badges.join(' ')}</div>`;
+    d.onclick = () => {
+      if (addFigure(f)) toast(f.name + ' added to team!');
+    };
+    grid.appendChild(d);
+  }
+  if (!list.length) grid.innerHTML = '<p class="dim">No figures match.</p>';
+}
+
+/* =====================================================================
+   PORTAL (WebHID) + TAG DECODING + SIMULATOR
+   ===================================================================== */
+const PORTAL_VID = 0x146b;         // Activision
+const PORTAL_PIDS = [0x9021, 0x9071, 0x9090, 0xf014];
+let hidDevice = null;
+let lastSerial = null;
+let lastScanMs = 0;
+
+function portalStatus(txt, on) {
+  const el = document.getElementById('portalStatus');
+  el.textContent = txt;
+  el.className = on ? 'on' : 'off';
+}
+function scanLog(html) {
+  const el = document.getElementById('scanLog');
+  if (el.textContent.includes('nothing scanned yet')) el.innerHTML = '';
+  const line = document.createElement('div');
+  line.innerHTML = html;
+  el.prepend(line);
+  while (el.children.length > 30) el.removeChild(el.lastChild);
+}
+function renderPortalScreen() {
+  document.getElementById('connectBtn').textContent = hidDevice ? '🔌 Disconnect portal' : '🔌 Connect portal';
+  const box = document.getElementById('scannedList');
+  box.innerHTML = '';
+  for (const [serial, name] of scannedSerials) {
+    const d = document.createElement('span');
+    d.className = 'badge';
+    d.textContent = `${name} (${serial.toString(16).toUpperCase()})`;
+    box.appendChild(d);
+  }
+  if (!scannedSerials.size) box.innerHTML = '<span class="dim">none yet</span>';
+}
+
+async function connectPortal() {
+  if (hidDevice) {
+    try { await hidDevice.close(); } catch (e) {}
+    hidDevice = null;
+    portalStatus('Portal: disconnected', false);
+    renderPortalScreen();
+    return;
+  }
+  if (!navigator.hid) {
+    portalStatus('Portal: WebHID not supported — use Chrome or Edge', false);
+    scanLog('⚠ WebHID not available in this browser. Use the Roster screen or the simulated scan below instead.');
+    return;
+  }
+  try {
+    const devices = await navigator.hid.requestDevice({
+      filters: [
+        { vendorId: PORTAL_VID },
+        ...PORTAL_PIDS.map(pid => ({ vendorId: PORTAL_VID, productId: pid })),
+      ],
+    });
+    if (!devices.length) {
+      portalStatus('Portal: no device selected', false);
+      scanLog('⚠ No portal picked. Use the Roster screen or the simulated scan below instead.');
+      toast('No portal picked — simulated scans still work!');
+      return;
+    }
+    hidDevice = devices[0];
+    await hidDevice.open();
+    portalStatus('Portal: connected — ' + (hidDevice.productName || 'Portal of Power'), true);
+    scanLog(`✅ Connected: <b>${hidDevice.productName || 'Skylanders Portal'}</b> (VID ${PORTAL_VID.toString(16)}, PID ${(hidDevice.productId||0).toString(16)})`);
+    hidDevice.addEventListener('inputreport', onPortalReport);
+    // some portals push an initial report on open; also poll lightly
+    pollPortal();
+  } catch (err) {
+    portalStatus('Portal: connect failed (' + err.message + ')', false);
+    toast('Portal connect failed — simulated scans still work!');
+    scanLog('⚠ Connect failed: ' + err.message + '. Simulated scans still work.');
+  }
+}
+
+let pollTimer = null;
+function pollPortal() {
+  if (pollTimer) clearInterval(pollTimer);
+  // Ports of Power are HID input-only in practice; inputreport covers it.
+  // Keep a low-rate fallback for portals that need a read kick.
+  pollTimer = setInterval(async () => {
+    if (!hidDevice || !hidDevice.opened) { clearInterval(pollTimer); return; }
+    try {
+      const rep = await hidDevice.receiveReport(0);
+      if (rep && rep.data && rep.data.length) decodePortalBytes(new Uint8Array(rep.data.buffer));
+    } catch (e) { /* no report pending — fine */ }
+  }, 250);
+}
+
+function onPortalReport(event) {
+  const bytes = new Uint8Array(event.data.buffer);
+  decodePortalBytes(bytes);
+}
+
+/* Decode a portal HID report.
+ * Real portal reports wrap NXP MIFARE frames. We search the payload for the
+ * Skylanders tag header signature: the header has charID (3 bytes LE) at 0x10,
+ * error byte 0 at 0x13, variant u16 at 0x1C, and serial u32 at 0x00.
+ * Strategy: scan for a plausible window — bytes[0x13]==0 and charID in a known
+ * range and variant in a known family. Serial at offset 0. */
+function decodePortalBytes(data) {
+  // dedupe rapid repeats of same payload
+  const now = Date.now();
+  let best = null;
+  for (let off = 0; off + 0x20 <= data.length; off++) {
+    const d = data.subarray(off);
+    const err = d[0x13];
+    if (err !== 0) continue;
+    const charId = d[0x10] | (d[0x11] << 8) | (d[0x12] << 16);
+    const variant = d[0x1C] | (d[0x1D] << 8);
+    if (!plausibleCharId(charId)) continue;
+    if (!plausibleVariant(variant)) continue;
+    const serial = d[0] | (d[1] << 8) | (d[2] << 16) | (d[3] << 24) >>> 0;
+    best = { charId, variant, serial: serial >>> 0, off };
+    break;
+  }
+  if (!best) {
+    // Trap tags: Kaos traps use charID 220-ish signatures; also try trap villain byte
+    for (let off = 0; off + 0x30 <= data.length; off++) {
+      const d = data.subarray(off);
+      const charId = d[0x10] | (d[0x11] << 8) | (d[0x12] << 16);
+      if (charId >= 200 && charId <= 260) {
+        const villainByte = d[0x20]; // trap magic-moment block region
+        const serial = (d[0] | (d[1] << 8) | (d[2] << 16) | (d[3] << 24)) >>> 0;
+        handleTrapTag(serial, villainByte, data);
+        return;
+      }
+    }
+    return;
+  }
+  if (best.serial === lastSerial && now - lastScanMs < 1500) return;
+  lastSerial = best.serial; lastScanMs = now;
+  handleTagRead(best.charId, best.variant, best.serial, 'portal');
+}
+
+function plausibleCharId(id) {
+  if (id >= 0 && id <= 32) return true;
+  if (id >= 100 && id <= 115) return true;
+  if (id >= 450 && id <= 485) return true;
+  if (id >= 502 && id <= 543) return true;
+  if (id >= 601 && id <= 631) return true;
+  if (id >= 1000 && id <= 1015) return true;
+  if (id >= 2000 && id <= 2015) return true;
+  if (id >= 3000 && id <= 3015) return true;
+  if (id >= 3400 && id <= 3470) return true;
+  return false;
+}
+function plausibleVariant(v) {
+  if (v === 0) return true;
+  const deco = v & 0xFF;
+  return deco < 0x40 || (v & 0xF000) !== 0 || v >= 4096;
+}
+
+function handleTrapTag(serial, villainByte, raw) {
+  const vname = TRAP_VILLAIN_BYTES[villainByte] || null;
+  const hex = Array.from(raw.subarray(0, 24)).map(b => b.toString(16).padStart(2, '0')).join(' ');
+  scanLog(`🔒 <b>TRAP TAG</b> serial=${serial.toString(16).toUpperCase()} villainByte=${villainByte} ${vname ? '→ <b>' + vname + '</b>' : '(unknown villain)'}`);
+  if (vname) {
+    const fig = ROSTER.find(f => f.name === vname);
+    if (fig) offerScan(fig, serial, 'trap');
+  }
+}
+
+function handleTagRead(charId, variant, serial, source) {
+  // find roster figure
+  let fig = null;
+  const cands = ROSTER.filter(f => f.charId === charId);
+  if (cands.length) {
+    // prefer matching variant family (e.g. Giants vs SC re-figure share ids in some cases)
+    fig = cands.find(f => (f.variant & 0xF000) === (variant & 0xF000)) || cands[0];
+  }
+  const hex = variant.toString(16).toUpperCase().padStart(4, '0');
+  const flags = [];
+  if (variant & 0x0100) flags.push('SuperCharger');
+  if (variant & 0x0200) flags.push('LightCore');
+  if (variant & 0x0800) flags.push('SF');
+  if (charId >= 1000 && charId <= 1015) flags.push('SwapTop');
+  if (charId >= 2000 && charId <= 2015) flags.push('SwapBottom');
+  if (charId >= 3000 && charId <= 3015) flags.push('SwapForce');
+  scanLog(`📡 ${source === 'sim' ? '🧪 simulated' : '🔌 portal'} read: <b>${fig ? fig.name : 'unknown #' + charId}</b> · serial=${serial.toString(16).toUpperCase().padStart(8,'0')} · charID=${charId} · variant=0x${hex}${flags.length ? ' · [' + flags.join(', ') + ']' : ''}`);
+  if (!fig) { toast('Scanned an unknown figure #' + charId); return; }
+  offerScan(fig, serial, source);
+}
+
+function offerScan(fig, serial, source) {
+  scannedSerials.set(serial, fig.name);
+  // live portal team swap: if this serial already occupies a team slot, it's the same figure re-placed — pulse that slot
+  const slot = team.indexOf(fig);
+  if (slot !== -1) {
+    toast(fig.name + ' is already on your team (slot ' + (slot + 1) + ')');
+  } else {
+    if (teamBySerial.has(serial)) {
+      // different figure on same portal spot: swap the slot that hosted the previous figure
+      const oldSlot = teamBySerial.get(serial);
+      const old = team[oldSlot];
+      team[oldSlot] = fig;
+      if (old) scannedSerials.set(serial, fig.name);
+      toast(`Portal swap! ${fig.name} replaces ${old ? old.name : 'empty slot'}`);
+    } else if (addFigure(fig)) {
+      toast(fig.name + ' joined your team!');
+    }
+    teamBySerial.set(serial, Math.max(0, team.indexOf(fig)));
+  }
+  renderPortalScreen();
+}
+
+function simulateScan() {
+  const idx = parseInt(document.getElementById('simFigure').value, 10);
+  const fig = ROSTER[idx];
+  const serial = (Math.random() * 0xFFFFFFFF) >>> 0;
+  const variant = fig.variant || 0;
+  // synthesize a fake tag header and run it through the real decoder
+  const tag = new Uint8Array(0x40);
+  tag[0] = serial & 0xFF; tag[1] = (serial >> 8) & 0xFF; tag[2] = (serial >> 16) & 0xFF; tag[3] = (serial >>> 24) & 0xFF;
+  tag[0x10] = fig.charId & 0xFF; tag[0x11] = (fig.charId >> 8) & 0xFF; tag[0x12] = (fig.charId >> 16) & 0xFF;
+  tag[0x13] = 0;
+  tag[0x1C] = variant & 0xFF; tag[0x1D] = (variant >> 8) & 0xFF;
+  lastSerial = null;
+  if (fig.trap) {
+    const vb = Object.entries(TRAP_VILLAIN_BYTES).find(([, n]) => n === fig.name);
+    if (vb) { tag[0x20] = parseInt(vb[0], 10); handleTrapTag(serial, parseInt(vb[0], 10), tag); return; }
+  }
+  handleTagRead(fig.charId, variant, serial, 'sim');
+  renderPortalScreen();
+}
+
+/* =====================================================================
+   CAMPAIGN
+   ===================================================================== */
+const CAMPAIGN_STAGES = [
+  { name:'Rock Pile Patrol', desc:'Bash and Dino-Rang have gone rogue in the Mudpilot Flats.', foes:'Bash, Dino-Rang' },
+  { name:'Fire Belly Gauntlet', desc:'Eruptor, Sunburn and Hot Head are melting the arena.', foes:'Eruptor, Sunburn, Hot Head' },
+  { name:"Kaos's Scheme I", desc:'Kaos sends Chill, Wallop and Ka-Boom to crush your team.', foes:'Chill, Wallop, Ka-Boom' },
+  { name:'Trap Team Trouble', desc:'Escaped villains: Chef Pepper Jack, Chompy Mage, Dr. Krankcase.', foes:'Chef Pepper Jack, Chompy Mage, Dr. Krankcase' },
+  { name:'Earth & Sky Titans', desc:'Giants Tree Rex, Crusher and Swarm block the pass.', foes:'Tree Rex, Crusher, Swarm' },
+  { name:"Kaos's Scheme II", desc:'Bad Juju, Golden Queen and Wolfgang lead the assault.', foes:'Bad Juju, Golden Queen, Wolfgang' },
+  { name:'Doom Raiders', desc:'Nightfall, Astroblast and Kaos himself attack the stadium.', foes:'Nightfall, Astroblast, Kaos' },
+  { name:'The Ultimate Kaos', desc:'Final battle vs Kaos and his elite guard. Win the stadium!', foes:'Kaos, Golden Queen, Chompy Mage, Hood Sickle' },
+];
+
+function renderCampaign() {
+  document.getElementById('campaignProgress').textContent = `Stages cleared: ${Math.min(campaignUnlocked, 8)}/8`;
+  const box = document.getElementById('stageList');
+  box.innerHTML = '';
+  CAMPAIGN_STAGES.forEach((st, i) => {
+    const locked = i > campaignUnlocked;
+    const cleared = i < campaignUnlocked;
+    const d = document.createElement('div');
+    d.className = 'stageCard' + (locked ? ' locked' : '');
+    d.innerHTML = `<div style="font-size:26px">${locked ? '🔒' : cleared ? '🏆' : '⚔'}</div>
+      <div class="sinfo"><b>Stage ${i + 1}: ${st.name}</b><div class="dim">${st.desc}</div>
+      <div class="dim">Enemies: ${st.foes}</div></div>`;
+    if (!locked) {
+      const b = document.createElement('button');
+      b.textContent = cleared ? '↺ Rematch' : 'Fight!';
+      b.onclick = () => startCampaignStage(i);
+      d.appendChild(b);
+    }
+    box.appendChild(d);
+  });
+}
+
+/* boot */
+renderTeamSlots();
+</script>
+</body>
+</html>
