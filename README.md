@@ -1,22 +1,32 @@
 # Skylanders Stadium
 
-A Pokémon-style turn-based battle game starring Skylanders figures, rendered in **true 3D** with three.js — a floating-island arena, real figure artwork, billboarded toy-figures on pedestals, elemental hit bursts, camera shake and KO animations. No build step, no server needed.
+A turn-based battle game starring your Skylanders figures, rendered in **true 3D** with three.js — a floodlit stadium with a bouncing crowd, big screens, dramatic battle intros and close-up attack cameras. Every fighter is a real 3D model in the arena. No build step, no server needed.
 
 ## How to play
 
-Open `Skylanders-Stadium-3D.html` in Chrome or Edge (double-click it, or drag it into a browser window). The older flat version is still available as `Skylanders-Stadium.html`.
+Open `Skylanders-Stadium-3D.html` in Chrome or Edge (double-click it, or drag it into a browser window). `index.html` is a copy of the same game; the older flat version is still available as `Skylanders-Stadium.html`. Works from `file://` — no internet required.
 
 - **Campaign** — 8 stages climbing from Rock Pile Patrol to The Ultimate Kaos. Beat a stage to unlock the next (progress is saved in the browser).
 - **Training** — free sparring against a Chill practice dummy; nothing is lost.
-- **Roster** — all 212 figures across all 6 games (plus Giants, Swap Force, Trap Team, SuperChargers, Senseis, Minis and Trap villains). Search by name/element/game, filter by game, and tap any figure to add it to your team of 3.
+- **Roster** — all 212 figures across the 6 games (plus Giants, Swap Force, Trap Team, SuperChargers, Senseis, Minis and Trap villains). Search by name/element/game, filter by game, tap any figure to add it to your team of 3.
 - **How to Play** — rules plus the full 10-element advantage chart.
 
-## Battles
+## The fighters
 
-- Your team has 3 slots; each figure has its own HP, two basic attacks, a special (costs energy ⚡) and a chargeable **Ultimate** (when the bar is full).
-- **Elements** — 10 elements (Fire, Water, Air, Earth, Tech, Life, Undead, Magic, Light, Dark) in a rock-paper-scissors style chart: ×2 damage when strong against, ×½ when resisted.
-- **Swap** mid-battle to bring in a fitter figure (the enemy gets one free hit).
-- Enemy AI uses specials when it has energy and unleashes ultimates when charged — so does the enemy Kaos at full strength.
+- Every figure is built as an **original procedural 3D model** from three.js geometry: seven articulated body plans (biped hero, quadruped beast, winged flyer, chunky golem, gadget robot, floating spirit, coiled serpent) with heads, arms, legs, tails, wings and horns.
+- Body plan, colours, eyes, glow, wings and accessories are chosen deterministically from the figure's **element, game series and name**, so all ~220 figures look distinct and consistent every time.
+- Fighters **breathe and sway while idle**, wind up and lunge per move type (melee / projectile / magic), flinch when hit, topple over when KO'd and hop with arms up on victory.
+- Glossy clearcoat "toy plastic" finish, element-coloured pedestal discs and floating name/HP/ult bars.
+
+### Your own 3D models (optional)
+
+- Drop a file at `assets/models/<slug>.glb` (slug = figure name lowercased with dashes, e.g. `spyro.glb`) and it loads automatically when that figure joins a battle.
+- On `file://` browsers that block local fetches, use **📦 Load my 3D models** on the menu screen: pick `.glb` files and they are stored in your browser (IndexedDB) and used instead of the procedural model.
+- Supplied models are auto-scaled to battle height, grounded, and play their own idle clip if they have one.
+
+### Roster thumbnails
+
+Every roster card and team slot shows a small live 3D render of that figure's arena model (procedural or your supplied `.glb`). Renders are generated in the background when a card first appears, so the grid fills in quickly without blocking play.
 
 ## Portal of Power (real figures)
 
@@ -24,25 +34,40 @@ Requires **Chrome or Edge** (WebHID) and an Activision Skylanders Portal of Powe
 
 1. Open the game in Chrome/Edge.
 2. Go to the **Portal** screen and click **🔌 Connect portal**.
-3. Pick “Portal of Power” in the browser's device picker.
+3. Pick "Portal of Power" in the browser's device picker.
 4. Place a figure on the pad — it's decoded and joins your team.
-5. **Live swap:** if you place a figure you already scanned, it swaps into that team slot.
-6. **Swap Force** tops/bottoms are flagged; **Trap Team** traps decode the trapped villain (Chef Pepper Jack, Kaos, etc.) as a bonus fighter.
-
-The tag decoder reads the standard tag layout: serial (u32 LE @0x00), charID (24-bit LE @0x10), error byte (@0x13, nonzero tags rejected), variant (@0x1C, distinguishes SSA / Giants / Swap Force / Trap Team / SuperChargers / Imaginators), and trap villain byte (@0x20).
+5. **Live swap:** placing a figure you already scanned swaps it into that team slot.
+6. **Swap Force** tops/bottoms are flagged; **Trap Team** traps decode the trapped villain as a bonus fighter.
 
 ## No portal? No problem
 
-- Tap any of the 212 figures on the **Roster** screen to build a team.
-- Or use the **Portal** screen's *Simulated Scan* box: pick any figure (including trap villains) and hit **📡 Simulate scan** — it generates a real tag byte layout and runs it through the same decoder, logging serial/charID/variant just like real hardware.
+- Tap any figure on the **Roster** screen to build a team.
+- On the **Portal** screen, use the *Simulated Scan* box: pick any figure (including trap villains) and press **📡 Simulate scan** — it builds a real tag byte layout and runs it through the same decoder as real hardware, logging serial, charID and variant.
 
-## 3D arena
+The tag decoder reads the standard layout: serial (u32 LE @0x00), charID (24-bit LE @0x10), error byte (@0x13, nonzero tags rejected), variant (@0x1C) and trap villain byte (@0x20).
 
-- `Skylanders-Stadium-3D.html` loads `../lib/three.min.js` (three.js r128) and `assets/art_data.js` (base64-embedded figure art so it works from `file://` with no CORS headaches).
-- Figures stand on element-colored pedestals with floating HP/Ult bars; attacks lunge, burst in the element's color, float damage numbers and shake the camera; KO'd figures topple over.
-- `gen_art.py` regenerates the figure art (ComfyUI + Z-Image Turbo on the local GPU box); `assets/figures/` holds the PNGs and `assets/art_data.js` is the resized base64 bundle used by the game.
+## Battles
+
+- Your team has 3 slots; each figure has its own HP, two basic attacks, a special (costs energy ⚡) and a chargeable **Ultimate**.
+- **Elements** — 10 elements (Fire, Water, Air, Earth, Tech, Life, Undead, Magic, Light, Dark) in a rock-paper-scissors chart: ×2 damage when strong against, ×½ when resisted. Popups announce SUPER EFFECTIVE / NOT VERY EFFECTIVE hits.
+- **Swap** mid-battle to bring in a fitter figure (the enemy gets one free hit).
+- Enemy AI uses specials when it has energy and unleashes ultimates when charged.
+
+## Presentation
+
+- **Stadium** — circular pitch with element trim and a star emblem, stepped stands, 660 instanced crowd members who bounce and cheer, light towers with spotlights, two giant screens showing live HP, sky gradient and drifting clouds.
+- **Battle intro** — camera sweeps the stadium, each fighter drops in under a light beam with a name banner, then BATTLE START!
+- **Cameras** — wide shot for move selection, close-ups on the attacker, hit-cam on big blows, slow-motion zoom on KOs, victory orbit around the winner.
+- **Commentary** — an original play-by-play bar narrates every move, plus floating damage numbers.
+- **Audio** — all-original WebAudio sound effects and a looping chiptune-style battle tune, generated in code. Mute with the 🔊 button (saved between sessions) or in the pause menu.
+- **Kid-friendly UI** — chunky buttons, smooth-draining HP bars that change colour, energy/ult meters, pause menu (resume / sound / restart / quit), victory and defeat screens with Replay, Next Stage and Menu.
+- Touch and mouse both work; layout adapts to phone portrait and landscape.
+
+## Screens
+
+See `screenshots/` — menu, roster, team pick, intro banner, battle start, mid-battle, pause, victory pose, results and phone portrait/landscape.
 
 ## Notes
 
-- Campaign progress persists via localStorage key `skystadium_stage`.
-- Figure artwork is AI-generated toy-style renditions (no ripped assets).
+- Everything here (models, stadium, music, sounds, commentary, UI) is original work generated in code; no ripped assets.
+- Progress, mute setting and team persist in browser localStorage; supplied 3D models persist in IndexedDB.

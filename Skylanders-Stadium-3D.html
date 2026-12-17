@@ -39,7 +39,7 @@
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .dim{color:var(--dim);font-size:13px}
   .badge{display:inline-block;padding:1px 8px;border-radius:20px;font-size:12px;border:1px solid var(--border)}
-  #topbar{display:flex;justify-content:space-between;align-items:center}
+  #topbar{display:flex;justify-content:space-between;align-items:center;padding-right:56px}
   #topbar button{padding:6px 12px;min-height:36px;font-size:13px}
 
   /* ---- battle HUD over 3D scene ---- */
@@ -47,12 +47,28 @@
   #battleScreen.active{display:block}
   #battleTop{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:center}
   #battleBanner{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:4px 14px;font-size:13px;backdrop-filter:blur(6px)}
-  #battleLog{position:absolute;left:8px;right:8px;bottom:196px;max-height:76px;overflow-y:auto;font-size:12px;line-height:1.4;
-    background:rgba(7,10,30,.55);border-radius:10px;padding:6px 10px;pointer-events:auto}
+  #battleLog{max-height:44px;overflow:hidden;font-size:12px;line-height:1.35;opacity:.9;
+    background:rgba(7,10,30,.45);border-radius:10px;padding:4px 10px;margin-bottom:6px;pointer-events:none;
+    transition:opacity .6s}
   #battleCmd{position:absolute;left:8px;right:8px;bottom:8px;pointer-events:auto}
+  #energyRow .dim{color:#dce4ff;font-weight:bold;text-shadow:0 1px 2px rgba(0,0,0,.8)}
   #moveBtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  @media (max-width:520px){
+    #moveBtns{grid-template-columns:1fr}
+    #moveBtns button{min-height:40px}
+  }
   #moveBtns button{text-align:left;font-size:13px;min-height:42px;position:relative}
   #moveBtns .mpow{float:right;color:var(--dim);font-size:11px}
+  .mvBtn{display:flex;align-items:center;gap:8px;width:100%}
+  .mvIcon{flex:0 0 30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;background:rgba(255,255,255,.14)}
+  .mvName{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mvMeta{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:10.5px;color:var(--dim)}
+  .mvBadge{background:rgba(0,0,0,.35);border-radius:6px;padding:1px 6px;font-weight:bold;color:#fff}
+  .ultLock{position:relative;overflow:hidden}
+  .ultMeter{position:absolute;left:0;top:0;bottom:0;width:0%;pointer-events:none;
+    background:linear-gradient(90deg,rgba(208,94,255,.45),rgba(143,58,184,.6))}
+  .mvBtn{position:relative}
+  .ultReady{background:linear-gradient(180deg,#8f3ab8,#5a1f78)!important;border-color:#d05eff!important}
   #battleExtra{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
   #battleExtra button{font-size:12px;min-height:34px;padding:6px 10px}
   #energyRow{display:flex;justify-content:space-between;margin-top:4px}
@@ -61,16 +77,13 @@
 
   /* ---- photos ---- */
   .rcard{position:relative}
-  .photoBtn{position:absolute;top:3px;right:3px;min-height:28px;min-width:32px;padding:2px 7px;font-size:14px;
-    border-radius:9px;background:linear-gradient(180deg,#3d4396,#2b2f70);z-index:2}
   .photoThumb{width:78px;height:78px;object-fit:contain;filter:drop-shadow(0 3px 5px rgba(0,0,0,.55))}
   .elAvatar{border-radius:50%;margin:5px auto;display:flex;align-items:center;justify-content:center;border:2px solid}
-  #bgToggleBtn{font-size:12px;min-height:36px;padding:6px 10px}
-  #bgToggleBtn.keep{background:linear-gradient(180deg,#2a6e4f,#1c4a35);border-color:#6fe07f55}
 
   /* ---- global sound button ---- */
   #soundBtn{position:fixed;top:8px;right:8px;z-index:80;min-height:40px;min-width:44px;font-size:18px;padding:4px 8px;
     background:rgba(10,14,40,.75);border-radius:12px}
+  body.inbattle #soundBtn{display:none}
 
   /* ---- battle HUD plates ---- */
   #hudPlates{position:absolute;top:6px;left:6px;right:6px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
@@ -95,6 +108,12 @@
     text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:5;text-shadow:0 1px 3px #000}
   #commentaryBar.show{opacity:1}
   #popups{position:absolute;top:32%;left:0;right:0;text-align:center;pointer-events:none;z-index:6}
+  #tags{position:absolute;inset:0;pointer-events:none;z-index:5}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:3;
+    background:radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 52%, rgba(4,6,20,.52) 100%)}
+  .ftag{position:absolute;transform:translate(-50%,-100%);display:none;font-weight:bold;font-size:14px;
+    color:#fff;text-shadow:0 1px 3px #000;background:rgba(10,14,40,.72);border:1px solid rgba(255,255,255,.3);
+    border-radius:10px;padding:2px 12px;white-space:nowrap}
   .popup{display:inline-block;font-size:min(8vw,44px);font-weight:900;letter-spacing:2px;color:var(--gold);
     text-shadow:0 3px 0 #000,0 0 22px rgba(0,0,0,.8);animation:popin 1.15s ease-out forwards;margin:0 6px}
   .popup.green{color:#7ef07e}.popup.orange{color:#ffab6f}.popup.blue{color:#8fd4ff}.popup.white{color:#fff}
@@ -132,16 +151,21 @@
     .plate .pname{font-size:11px}
     #battleBanner{font-size:11px;padding:4px 8px}
     #commentaryBar{top:84px;font-size:12.5px;padding:5px 12px}
-    #battleLog{bottom:212px;max-height:58px;font-size:11px}
+    #battleLog{max-height:38px;font-size:11px}
     #moveBtns button{font-size:12.5px;min-height:46px}
     #rosterGrid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
     .photoThumb{width:64px;height:64px}
     #soundBtn{min-height:34px;min-width:38px;font-size:15px;top:6px;right:6px}
   }
   @media (max-height:480px){
-    #battleLog{display:none}
-    #moveBtns button{min-height:38px;font-size:12px}
-    #battleExtra button{min-height:30px}
+    #battleLog{max-height:22px;font-size:9px;margin-bottom:3px;padding:2px 8px}
+    #moveBtns{grid-template-columns:repeat(4,1fr);gap:4px}
+    #moveBtns button{min-height:34px;font-size:11px;padding:4px 6px;border-radius:9px}
+    .mvIcon{flex:0 0 20px;height:20px;font-size:11px;border-radius:6px}
+    .mvBtn{gap:5px}
+    .mvBadge{font-size:9px;padding:0 4px}
+    #battleExtra button{min-height:26px;font-size:11px}
+    #battleCmd{padding:6px 8px}
     .plate .pname{font-size:11px}
     .hpbar{height:11px}
   }
@@ -185,6 +209,7 @@
 </head>
 <body>
 <canvas id="scene3d"></canvas>
+<div id="vignette"></div>
 <button id="soundBtn" onclick="toggleMute()" title="Sound on/off">🔊</button>
 
 <div id="introWrap">
@@ -217,6 +242,9 @@
     <button onclick="go('roster')">📖 Roster</button>
     <button onclick="go('portal')">🔌 Portal</button>
     <button onclick="showHowTo()">❓ How to Play</button>
+    <button onclick="document.getElementById('modelFiles').click()">📦 Load my 3D models</button>
+    <input type="file" id="modelFiles" accept=".glb,.gltf" multiple style="display:none"
+      onchange="loadUserModels(this.files);this.value='';">
   </div>
 </div>
 
@@ -263,9 +291,10 @@
     </div>
   </div>
   <div id="commentaryBar"></div>
+  <div id="tags"><div class="ftag" id="tagA"></div><div class="ftag" id="tagF"></div></div>
   <div id="popups"></div>
-  <div id="battleLog"></div>
   <div id="battleCmd" class="overlayPanel">
+    <div id="battleLog"></div>
     <div id="moveBtns"></div>
     <div id="battleExtra"></div>
     <div id="energyRow"><span class="dim" id="energyLabel"></span><span class="dim" id="turnLabel"></span>
@@ -288,13 +317,12 @@
 <div id="roster" class="screen page">
   <div id="topbar">
     <button onclick="go(prevScreen||'menu')">← Back</button>
-    <button id="bgToggleBtn" class="keep" onclick="toggleBgMode()" title="Toggle photo background removal">🎨 Remove background</button>
   </div>
   <div class="row">
     <input id="rosterFilter" placeholder="Search name, element, game…" oninput="renderRoster()">
     <select id="rosterGame" onchange="renderRoster()"><option value="">All games</option></select>
   </div>
-  <p class="dim">Tap a figure to add it to your team (max 3). Tap 📷 to attach a real photo of the toy — it becomes a 3D standee in the arena.</p>
+  <p class="dim">Tap a figure to add it to your team (max 3). Each card shows a live 3D render of that figure's arena model.</p>
   <div id="rosterGrid"></div>
 </div>
 
@@ -333,6 +361,8 @@
 </div>
 
 <script src="lib/three.min.js" onerror="console.warn('three.min.js missing');"></script>
+<script src="lib/gltfloader.js" onerror="console.warn('gltfloader.js missing — user models disabled');"></script>
+<script src="lib/skeletonutils.js" onerror="console.warn('skeletonutils.js missing — rigged models may not animate');"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -764,135 +794,67 @@ function villainFighter(name, hpScale) {
 }
 
 /* =====================================================================
-   FIGURE PHOTOS — snap a real photo of the toy, background removed,
-   stored as a PNG data URL in localStorage keyed by figure name.
+   FIGURE THUMBNAILS — each figure's procedural 3D model is rendered once
+   into a small data URL (offscreen renderer, batched) and shown on the
+   roster / team / portal cards instead of a flat element icon.
    ===================================================================== */
-const PHOTO_LS_KEY = 'skystadium_photos_v1';
-const PHOTO_BG_KEY = 'skystadium_bg_remove';
-let PHOTOS = {};
-try { PHOTOS = JSON.parse(localStorage.getItem(PHOTO_LS_KEY) || '{}') || {}; } catch (e) { PHOTOS = {}; }
-let bgRemove = (localStorage.getItem(PHOTO_BG_KEY) || '1') === '1';
+const THUMBS = {};            // name -> data URL
+const THUMB_QUEUE = [];       // names awaiting a render
+const THUMB_LIVE = new Map(); // name -> <img> currently in the DOM
+let thumbRenderer = null, thumbScene = null, thumbCam = null, thumbBusy = false;
 
-function getPhoto(name) { return PHOTOS[name] || null; }
-function savePhotoData(name, dataUrl) {
-  PHOTOS[name] = dataUrl;
-  try { localStorage.setItem(PHOTO_LS_KEY, JSON.stringify(PHOTOS)); return true; }
-  catch (e) {
-    toast('😅 The browser photo storage is full — this photo was not saved. Remove an old photo and try again.');
-    return false;
+function thumbInit() {
+  if (thumbRenderer) return;
+  thumbRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+  thumbRenderer.setSize(96, 96);
+  thumbScene = new THREE.Scene();
+  thumbScene.add(new THREE.HemisphereLight(0xbfd4ff, 0x30284a, 1.15));
+  const d = new THREE.DirectionalLight(0xffffff, 0.95);
+  d.position.set(2, 3, 4);
+  thumbScene.add(d);
+  thumbCam = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
+  thumbCam.position.set(0, 1.6, 5.6);
+  thumbCam.lookAt(0, 1.15, 0);
+}
+function thumbImg(fig, size) {
+  const im = document.createElement('img');
+  im.className = 'photoThumb';
+  im.alt = fig.name;
+  im.style.width = im.style.height = size + 'px';
+  if (THUMBS[fig.name]) {
+    im.src = THUMBS[fig.name];
+  } else {
+    im.style.visibility = 'hidden';
+    THUMB_LIVE.set(fig.name, im);
+    thumbInit();
+    if (!THUMB_QUEUE.includes(fig.name)) THUMB_QUEUE.push(fig.name);
+    pumpThumbs();
   }
+  return im;
 }
-function deletePhoto(name) {
-  delete PHOTOS[name];
-  try { localStorage.setItem(PHOTO_LS_KEY, JSON.stringify(PHOTOS)); } catch (e) {}
-}
-function toggleBgMode() {
-  bgRemove = !bgRemove;
-  try { localStorage.setItem(PHOTO_BG_KEY, bgRemove ? '1' : '0'); } catch (e) {}
-  updateBgToggleBtn();
-  toast(bgRemove ? '📷 New photos: background will be removed automatically' : '🖼 New photos: background will be kept');
-}
-function updateBgToggleBtn() {
-  const b = document.getElementById('bgToggleBtn');
-  if (!b) return;
-  b.textContent = bgRemove ? '🎨 Remove background' : '🖼 Keep background';
-  b.classList.toggle('keep', bgRemove);
-}
-
-function pickPhoto(name) {
-  const inp = document.createElement('input');
-  inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
-  inp.style.display = 'none';
-  document.body.appendChild(inp);
-  inp.onchange = () => {
-    if (inp.files && inp.files[0]) processPhotoFile(name, inp.files[0]);
-    inp.remove();
-  };
-  window.__photoInput = inp; // handy for automated tests
-  inp.click();
-}
-
-function processPhotoFile(name, file) {
-  const url = URL.createObjectURL(file);
-  const im = new Image();
-  im.onload = () => {
+function pumpThumbs() {
+  if (thumbBusy || !THUMB_QUEUE.length) return;
+  thumbBusy = true;
+  const batch = THUMB_QUEUE.splice(0, 8);
+  for (const name of batch) {
+    const fig = ROSTER.find(r => r.name === name);
+    if (!fig) continue;
     try {
-      const MAX = 512;
-      let w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
-      if (!w || !h) throw new Error('bad image');
-      const s = Math.min(1, MAX / Math.max(w, h));
-      w = Math.max(1, Math.round(w * s)); h = Math.max(1, Math.round(h * s));
-      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-      const ctx = cv.getContext('2d');
-      ctx.drawImage(im, 0, 0, w, h);
-      if (bgRemove) keyOutBackground(ctx, w, h);
-      const dataUrl = cv.toDataURL('image/png');
-      if (savePhotoData(name, dataUrl)) {
-        toast('📸 Photo attached to ' + name + '! It will stand in the arena as a 3D cut-out.');
-        refreshPhotoUI(name);
-      }
-    } catch (e) { toast('😕 Could not read that image — try a different photo.'); }
-    URL.revokeObjectURL(url);
-  };
-  im.onerror = () => { URL.revokeObjectURL(url); toast('😕 Could not read that image — try a different photo.'); };
-  im.src = url;
-}
-
-/* Sample the border colour of the photo and key out pixels close to it,
-   with a soft alpha ramp so cut-out edges don't look jagged. */
-function keyOutBackground(ctx, w, h) {
-  const img = ctx.getImageData(0, 0, w, h);
-  const px = img.data;
-  let r = 0, g = 0, b = 0, n = 0;
-  const sample = (x, y) => { const i = (y * w + x) * 4; r += px[i]; g += px[i+1]; b += px[i+2]; n++; };
-  for (let x = 0; x < w; x += 2) { sample(x, 0); sample(x, h - 1); }
-  for (let y = 0; y < h; y += 2) { sample(0, y); sample(w - 1, y); }
-  r /= n; g /= n; b /= n;
-  const T0 = 30, T1 = 95; // colour-distance window for the soft edge
-  for (let i = 0; i < px.length; i += 4) {
-    const dr = px[i] - r, dg = px[i+1] - g, db = px[i+2] - b;
-    const dist = Math.sqrt(dr*dr + dg*dg + db*db);
-    if (dist <= T0) px[i+3] = 0;
-    else if (dist < T1) px[i+3] = Math.round(px[i+3] * (dist - T0) / (T1 - T0));
+      const built = buildProceduralFighter(fig);
+      const grp = new THREE.Group();
+      grp.add(built.group);
+      thumbScene.add(grp);
+      thumbRenderer.render(thumbScene, thumbCam);
+      THUMBS[name] = thumbRenderer.domElement.toDataURL('image/png');
+      thumbScene.remove(grp);
+      const live = THUMB_LIVE.get(name);
+      if (live) { live.src = THUMBS[name]; live.style.visibility = 'visible'; }
+    } catch (e) {}
   }
-  ctx.putImageData(img, 0, 0);
+  thumbBusy = false;
+  if (THUMB_QUEUE.length) requestAnimationFrame(pumpThumbs);
 }
 
-function loadImage(src) {
-  return new Promise(res => {
-    const im = new Image();
-    im.onload = () => res(im);
-    im.onerror = () => res(null);
-    im.src = src;
-  });
-}
-
-function refreshPhotoUI(name) {
-  const roster = document.getElementById('roster');
-  if (roster && roster.classList.contains('active')) renderRoster();
-  const team = document.getElementById('team');
-  if (team && team.classList.contains('active')) renderTeamSlots();
-  const portal = document.getElementById('portal');
-  if (portal && portal.classList.contains('active')) renderPortalScreen();
-}
-
-function photoButton(name, cls) {
-  const b = document.createElement('button');
-  b.className = cls || 'photoBtn';
-  b.textContent = '📷';
-  b.title = 'Add a photo of this figure';
-  b.onclick = (ev) => { ev.stopPropagation(); pickPhoto(name); };
-  return b;
-}
-function elAvatarDiv(el, size) {
-  const c = ELEMS[el] ? ELEMS[el].color : '#8899cc';
-  const gl = ELEMS[el] ? ELEMS[el].glyph : '⚔';
-  const d = document.createElement('div');
-  d.className = 'elAvatar';
-  d.style.cssText = `width:${size}px;height:${size}px;background:radial-gradient(circle at 35% 30%, ${c}55, #14163a);border-color:${c};font-size:${Math.round(size*0.45)}px;color:${c}`;
-  d.textContent = gl;
-  return d;
-}
 
 /* =====================================================================
    SCREENS / NAV
@@ -902,6 +864,7 @@ function go(id) {
   const cur = document.querySelector('.screen.active');
   if (cur && cur.id !== id) prevScreen = cur.id;
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.body.classList.toggle('inbattle', id === 'battleScreen');
   document.getElementById(id).classList.add('active');
   if (id === 'roster') renderRoster();
   if (id === 'portal') renderPortalScreen();
@@ -994,6 +957,7 @@ function initArena() {
     arena.camera.aspect = window.innerWidth/window.innerHeight;
     arena.camera.updateProjectionMatrix();
     arena.renderer.setSize(window.innerWidth, window.innerHeight);
+    if (typeof battleCam === 'function' && arena.mode === 'battle') battleCam();
   });
   animate();
 }
@@ -1051,7 +1015,7 @@ function buildStadium() {
   const g = new THREE.Group();
   const field = new THREE.Mesh(
     new THREE.CircleGeometry(FIELD_R, 72),
-    new THREE.MeshStandardMaterial({ map: makePitchTexture(), roughness: 0.92 }));
+    new THREE.MeshStandardMaterial({ map: makePitchTexture(), roughness: 0.55, metalness: 0.12 }));
   field.rotation.x = -Math.PI / 2;
   field.receiveShadow = true;
   g.add(field);
@@ -1168,6 +1132,12 @@ function buildLightTowers(g) {
       lamp.position.set(x - Math.sin(a) * off, 10.6, z + Math.cos(a) * off);
       g.add(lamp);
     }
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex(), color: 0xfff0b0, transparent: true, opacity: 0.55,
+      blending: THREE.AdditiveBlending, depthWrite: false }));
+    halo.scale.set(5.5, 3.4, 1);
+    halo.position.set(x, 10.6, z);
+    g.add(halo);
     const spot = new THREE.SpotLight(0xfff2d8, 0.75, 90, 0.62, 0.7, 1);
     spot.position.set(x, 10.6, z);
     spot.target.position.set(0, 0, 0);
@@ -1177,25 +1147,64 @@ function buildLightTowers(g) {
 }
 
 /* two big screens on the stands showing live HP */
+function x0(side) { return side * 8; }
+function glowTex() {
+  if (glowTex._t) return glowTex._t;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const c = cv.getContext('2d');
+  const g = c.createRadialGradient(64, 64, 4, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,0.9)');
+  g.addColorStop(0.5, 'rgba(255,255,255,0.25)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+  glowTex._t = new THREE.CanvasTexture(cv);
+  return glowTex._t;
+}
 function buildBigScreens(g) {
   arena.screens = [];
+  arena.screenGrps = [];
   for (const side of [-1, 1]) {
     const cv = document.createElement('canvas');
     cv.width = 512; cv.height = 256;
     const tex = new THREE.CanvasTexture(cv);
-    const scr = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 4.2),
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 3.7),
       new THREE.MeshBasicMaterial({ map: tex }));
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(9, 4.8, 0.4),
-      new THREE.MeshStandardMaterial({ color: 0x14173a, roughness: 0.6 }));
-    const x = side * (FIELD_R + 3.4), z = -7.5;
-    scr.position.set(x, 8.6, z);
-    frame.position.set(x, 8.6, z - 0.3);
-    scr.lookAt(0, 4, 14);
-    frame.lookAt(0, 4, 14);
-    g.add(scr); g.add(frame);
-    arena.screens.push({ ctx: cv.getContext('2d'), tex, side });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(8, 4.2, 0.4),
+      new THREE.MeshStandardMaterial({ color: 0x14173a, roughness: 0.6, emissive: 0xffd45e, emissiveIntensity: 0.35 }));
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex(), color: 0xffd45e, transparent: true, opacity: 0.5,
+      blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.scale.set(9, 5.5, 1);
+    const x = side * 4.4, z = -12.8, y = 7.5;
+    glow.position.set(x, y, z + 0.4);
+    scr.position.set(x, y, z);
+    frame.position.set(x, y, z - 0.3);
+    scr.lookAt(0, 4, 12);
+    frame.lookAt(0, 4, 12);
+    const grp = new THREE.Group();
+    grp.add(scr); grp.add(frame); grp.add(glow);
+    g.add(grp);
+    arena.screens.push({ ctx: cv.getContext('2d'), tex, side, glow });
+    arena.screenGrps.push({ grp });
   }
   drawScreens();
+}
+/* Screens must never be half-cut by the viewport edge: hide them entirely
+   whenever any corner falls outside the frame (they re-appear when fully in view). */
+function fitScreens() {
+  if (!arena.screenGrps) return;
+  const cam = arena.camera;
+  const v = new THREE.Vector3();
+  for (const S of arena.screenGrps) {
+    const bb = new THREE.Box3().setFromObject(S.grp);
+    let ok = true;
+    for (let i = 0; i < 8 && ok; i++) {
+      v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).project(cam);
+      if (v.z > 1 || v.x < -0.97 || v.x > 0.97 || v.y < -0.97 || v.y > 0.97) ok = false;
+    }
+    S.grp.visible = ok;
+  }
 }
 
 function drawScreens() {
@@ -1203,26 +1212,36 @@ function drawScreens() {
   for (const s of arena.screens) {
     const c = s.ctx;
     c.fillStyle = '#0a0e2a'; c.fillRect(0, 0, 512, 256);
-    c.strokeStyle = '#ffd45e'; c.lineWidth = 6; c.strokeRect(6, 6, 500, 244);
+    // glowing double border
+    c.strokeStyle = '#ffd45e'; c.lineWidth = 8; c.strokeRect(8, 8, 496, 240);
+    c.strokeStyle = 'rgba(255,212,94,0.35)'; c.lineWidth = 3; c.strokeRect(20, 20, 472, 216);
     c.textAlign = 'center';
     let f = null, title = 'SKYLANDERS STADIUM';
     if (battle && !battle.over) {
       f = s.side < 0 ? activeAlly() : activeFoe();
       title = s.side < 0 ? 'YOUR TEAM' : 'OPPONENT';
     }
-    c.fillStyle = '#ffd45e'; c.font = 'bold 30px Trebuchet MS, sans-serif';
-    c.fillText(title, 256, 52);
+    c.fillStyle = '#ffd45e'; c.font = 'bold 26px Trebuchet MS, sans-serif';
+    c.fillText(title, 256, 50);
     if (f) {
-      c.fillStyle = '#fff'; c.font = 'bold 40px Trebuchet MS, sans-serif';
-      c.fillText(f.name.slice(0, 16), 256, 112);
+      // element chip
+      const ecol = ELEMS[f.el].color;
+      c.fillStyle = ecol;
+      c.beginPath(); c.arc(150, 92, 16, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff'; c.font = 'bold 30px Trebuchet MS, sans-serif';
+      c.fillText(f.el, 300, 102);
+      c.font = 'bold 44px Trebuchet MS, sans-serif';
+      c.fillText(f.name.slice(0, 14), 256, 158);
+      // HP bar with border + numbers
       const frac = Math.max(0, f.hp / f.maxHp);
-      c.fillStyle = '#222a55'; c.fillRect(56, 140, 400, 40);
+      c.fillStyle = '#222a55'; c.fillRect(56, 176, 400, 34);
       c.fillStyle = frac > 0.5 ? '#58e058' : frac > 0.22 ? '#e0c058' : '#e05858';
-      c.fillRect(60, 144, 392 * frac, 32);
-      c.fillStyle = '#9fb6ff'; c.font = 'bold 26px Trebuchet MS, sans-serif';
-      c.fillText(f.el + ' · HP ' + f.hp + '/' + f.maxHp, 256, 222);
+      c.fillRect(60, 180, 392 * frac, 26);
+      c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(56, 176, 400, 34);
+      c.fillStyle = '#fff'; c.font = 'bold 22px Trebuchet MS, sans-serif';
+      c.fillText('HP ' + f.hp + '/' + f.maxHp, 256, 232);
     } else {
-      c.fillStyle = '#8fa0d8'; c.font = 'bold 34px Trebuchet MS, sans-serif';
+      c.fillStyle = '#8fa0d8'; c.font = 'bold 40px Trebuchet MS, sans-serif';
       c.fillText('★ BATTLE TIME ★', 256, 140);
     }
     s.tex.needsUpdate = true;
@@ -1282,9 +1301,11 @@ function mulberry32(a) {
 }
 
 function fighterMat(color, opts) {
-  return new THREE.MeshPhysicalMaterial(Object.assign({
-    color: new THREE.Color(color), roughness: 0.42, metalness: 0.08,
-    clearcoat: 0.55, clearcoatRoughness: 0.35,
+  const c = new THREE.Color(color);
+  return new THREE.MeshStandardMaterial(Object.assign({
+    color: c, roughness: 0.4, metalness: 0.05,
+    // subtle element-coloured rim so figures read against the dark stands
+    emissive: c.clone().multiplyScalar(0.16), emissiveIntensity: 1,
   }, opts || {}));
 }
 
@@ -1302,17 +1323,24 @@ function makeLimb(parent, mat, len, r, x, y, z) {
   return g;
 }
 
-function addEyes(parent, y, z, r, spread, glow) {
+function addEyes(parent, y, z, r0, spread, glow) {
+  const r = r0 * 1.4; // chunky vinyl-toy eyes
+  const matW = glow ? new THREE.MeshBasicMaterial({ color: 0xfff2a0 })
+                    : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
+  const matP = new THREE.MeshBasicMaterial({ color: 0x1a1a2a });
+  const matH = new THREE.MeshBasicMaterial({ color: 0xffffff });
   for (const sx of [-spread, spread]) {
-    const w = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8),
-      glow ? new THREE.MeshBasicMaterial({ color: 0xfff2a0 }) : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }));
+    const w = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), matW);
     w.position.set(sx, y, z);
     w.scale.z = 0.6;
     parent.add(w);
-    const p = new THREE.Mesh(new THREE.SphereGeometry(r * 0.5, 8, 6),
-      new THREE.MeshBasicMaterial({ color: 0x1a1a2a }));
-    p.position.set(sx, y, z + r * 0.55);
+    const p = new THREE.Mesh(new THREE.SphereGeometry(r * 0.55, 10, 8), matP);
+    p.position.set(sx, y, z + r * 0.5);
     parent.add(p);
+    // cartoon highlight so the eyes read at battle distance
+    const h = new THREE.Mesh(new THREE.SphereGeometry(r * 0.2, 6, 5), matH);
+    h.position.set(sx + r * 0.18, y + r * 0.22, z + r * 0.8);
+    parent.add(h);
   }
 }
 
@@ -1711,7 +1739,7 @@ function buildProceduralFighter(fighter) {
   const seed = hashStr(fighter.name + '|' + el + '|' + ((fighter.fig && fighter.fig.game) || ''));
   const rng = mulberry32(seed);
   const plans = PLAN_BY_ELEMENT[el] || PLAN_BY_ELEMENT.Fire;
-  const plan = plans[Math.floor(rng() * plans.length)];
+  const plan = (arguments[1] && PLANS_ALL[arguments[1]]) ? arguments[1] : plans[Math.floor(rng() * plans.length)];
   const base = new THREE.Color(ELEMS[el].color);
   const hsl = { h: 0, s: 0, l: 0 };
   base.getHSL(hsl);
@@ -1734,9 +1762,40 @@ function buildProceduralFighter(fighter) {
     pads: rng() < 0.5,
     ears: rng() < 0.4,
   };
-  const built = { biped: planBiped, beast: planBeast, flyer: planFlyer, golem: planGolem, robot: planRobot, spirit: planSpirit, serpent: planSerpent }[plan](P);
+  const built = PLANS_ALL[plan](P);
+  // big readable head, vinyl-toy proportions
+  if (built.rig.head) built.rig.head.scale.setScalar(1.2);
+  // normalise every plan to the same standing height so figures match on their bases
+  const bb = new THREE.Box3().setFromObject(built.group);
+  const h = Math.max(0.001, bb.max.y - bb.min.y);
+  const s = 2.25 / h;
+  built.group.scale.setScalar(s);
+  built.group.position.y = -bb.min.y * s;
   built.group.traverse(o => { if (o.isMesh) o.castShadow = true; });
   return built;
+}
+const PLANS_ALL = { biped: planBiped, beast: planBeast, flyer: planFlyer, golem: planGolem, robot: planRobot, spirit: planSpirit, serpent: planSerpent };
+
+/* dev check: line up one of each body plan for a turntable screenshot */
+function showTurntable() {
+  document.querySelectorAll('.screen').forEach(sc => sc.classList.remove('active'));
+  const po = document.getElementById('pauseOverlay');
+  if (po) po.style.display = 'none';
+  menuFigures.forEach(g => { g.visible = false; });
+  if (window.__tt) window.__tt.forEach(g => arena.scene.remove(g));
+  window.__tt = [];
+  const demo = [['biped', 'Fire'], ['beast', 'Earth'], ['flyer', 'Air'], ['golem', 'Earth'],
+                ['robot', 'Tech'], ['spirit', 'Magic'], ['serpent', 'Water']];
+  demo.forEach(([pl, el], i) => {
+    const built = buildProceduralFighter({ name: 'Demo ' + pl, el, fig: { game: 'SA' } }, pl);
+    const grp = new THREE.Group();
+    grp.add(built.group);
+    grp.position.set((i - 3) * 2.1, 0, 0);
+    arena.scene.add(grp);
+    window.__tt.push(grp);
+  });
+  arena.camOrbit = null;
+  camShot(new THREE.Vector3(0, 2.6, 12.5), new THREE.Vector3(0, 1.25, 0), 0.12);
 }
 /* ---------- user-supplied 3D models (.glb) ----------
    Two sources, checked in order:
@@ -1794,7 +1853,7 @@ async function getModelFor(name) {
   if (MODEL_CACHE.has(slug)) return MODEL_CACHE.get(slug);
   let gltf = null;
   const buf = await idbGet(slug);
-  if (buf) { try { gltf = await parseGLB(buf); } catch (e) { buf = null; } }
+  if (buf) { try { gltf = await parseGLB(buf); } catch (e) { gltf = null; /* corrupt stored model — fall back */ } }
   if (!gltf && location.protocol !== 'file:') {
     gltf = await new Promise(res => {
       const xhr = new XMLHttpRequest();
@@ -1838,7 +1897,9 @@ async function loadUserModels(files) {
 
 /* clone a cached model, scale to target height, ground it, start an idle clip */
 function instantiateModel(entry, targetH) {
-  const inst = entry.scene.clone(true);
+  // rigged (skinned) models need SkeletonUtils.clone so each fighter gets its own skeleton
+  const inst = (THREE.SkeletonUtils && THREE.SkeletonUtils.clone)
+    ? THREE.SkeletonUtils.clone(entry.scene) : entry.scene.clone(true);
   const box = new THREE.Box3().setFromObject(inst);
   const h = Math.max(box.max.y - box.min.y, 0.001);
   inst.scale.setScalar(targetH / h);
@@ -1952,33 +2013,6 @@ async function createFighter3D(fighter, isAlly, slot) {
   bodyGroup.position.y = 0.16;
   group.add(bodyGroup);
 
-  // HP bar (billboard sprite)
-  const barCanvas = document.createElement('canvas');
-  barCanvas.width = 256; barCanvas.height = 64;
-  const barTex = new THREE.CanvasTexture(barCanvas);
-  const bar = new THREE.Sprite(new THREE.SpriteMaterial({ map: barTex, transparent: true, depthTest: false }));
-  bar.scale.set(2.4, 0.6, 1);
-  bar.position.y = 3.0 * scale;
-  bar.renderOrder = 10;
-  group.add(bar);
-
-  function updateBar() {
-    const c = barCanvas.getContext('2d');
-    c.clearRect(0, 0, 256, 64);
-    c.font = 'bold 22px Trebuchet MS, sans-serif'; c.textAlign = 'center';
-    c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 4;
-    const nm = fighter.name.length > 16 ? fighter.name.slice(0, 15) + '…' : fighter.name;
-    c.strokeText(nm, 128, 22); c.fillText(nm, 128, 22);
-    c.fillStyle = 'rgba(0,0,0,0.65)'; c.fillRect(28, 32, 200, 14);
-    const frac = Math.max(0, fighter.hp / fighter.maxHp);
-    c.fillStyle = isAlly ? (frac > 0.4 ? '#58e058' : '#e0c058') : '#e05858';
-    if (fighter.hp > 0) c.fillRect(30, 34, 196 * frac, 10);
-    c.fillStyle = '#d05eff';
-    if (fighter.ult > 0) c.fillRect(28, 50, 200 * fighter.ult / 100, 5);
-    barTex.needsUpdate = true;
-  }
-  updateBar();
-
   const side = isAlly ? -1 : 1; // allies left(-x), foes right(+x)
   const row = slot;
   group.position.set(side * (1.9 + row * 1.9), 0, 0.8 - row * 2.1);
@@ -1988,8 +2022,8 @@ async function createFighter3D(fighter, isAlly, slot) {
       flashMeshes.push({ mesh: o, base: o.material.emissive ? o.material.emissive.clone() : null });
   });
   group.userData = {
-    fighter, isAlly, slot, bodyGroup, mixer, rig, ring, updateBar, bar,
-    bobPhase: Math.random() * 6, active: false, fainted: false,
+    fighter, isAlly, slot, bodyGroup, mixer, rig, ring,
+    bobPhase: Math.random() * 6, active: false, fainted: false, revealed: false,
     baseY: bodyGroup.position.y, anim: null, flashMeshes, yaw: 0, targetYaw: 0,
     hover: rig && rig.plan === 'spirit' ? 0.22 : 0,
   };
@@ -2033,7 +2067,24 @@ async function enterBattle3D() {
 
 function battleCam() {
   arena.mode = 'battle';
-  camShot(new THREE.Vector3(0, 5.2, 13.4), new THREE.Vector3(0, 1.7, 0), 0.05);
+  const cam = arena.camera;
+  const aspect = cam.aspect;
+  const halfFov = Math.tan(cam.fov * Math.PI / 360);
+  // visible band between the top HP cards and the bottom command panel
+  const cmd = document.getElementById('battleCmd');
+  const h = window.innerHeight;
+  const topPx = h < 500 ? 56 : 96;
+  const botPx = cmd ? Math.max(80, h - cmd.getBoundingClientRect().top) + 10 : h * 0.35;
+  const centerFrac = (topPx / h + 1 - botPx / h) / 2;   // band centre, from top
+  const ndcY = 1 - 2 * centerFrac;                      // + = above screen centre
+  const FIG_H = 2.25;
+  // portrait phones view the pair diagonally so both fit the narrow frame
+  const diag = aspect < 0.8;
+  const d = diag ? 7.0 : Math.max(6.0, 2.3 / (aspect * halfFov));
+  const yLook = 1.05;
+  const yCam = yLook - ndcY * d * halfFov;
+  if (diag) camShot(new THREE.Vector3(d * 0.7, yCam, d * 0.7), new THREE.Vector3(0, yLook, 0), 0.05);
+  else camShot(new THREE.Vector3(0, yCam, d), new THREE.Vector3(0, yLook, 0), 0.05);
 }
 function menuCam() {
   arena.mode = 'menu';
@@ -2067,6 +2118,7 @@ function spawnSkyBeam(grp, color) {
 
 function dropInFighter(grp) {
   const ud = grp.userData;
+  ud.revealed = true;
   grp.visible = true;
   arena.fx.push({ mesh: ud.bodyGroup, type: 'drop', t: 0, dur: 0.5, baseY: ud.baseY });
 }
@@ -2176,8 +2228,8 @@ function syncBattle3D() {
     const benchIdx = i - battle.ai;
     const alive = !f.fainted;
     grp.userData.fainted = f.fainted;
-    grp.visible = alive || true; // keep pedestal, tilt body when KO
     const ud = grp.userData;
+    if (ud.revealed) grp.visible = true; // stays hidden until the intro beam drops it in
     if (f.fainted) {
       if (!ud.anim) poseKO(ud, 1);
     } else {
@@ -2185,17 +2237,18 @@ function syncBattle3D() {
       ud.bodyGroup.position.y = ud.baseY||0;
     }
     if (benchIdx >= 0) {
-      const p = slotPositions(true, 0, benchIdx);
-      grp.position.set(p.x, 0, p.z);
+      // bench figures stand further back and slightly smaller so the active pair owns the middle
+      grp.position.set(-(2.2 + benchIdx * 2.2), 0, 0.8 - (benchIdx + 1) * 2.6);
+      grp.scale.setScalar(0.85);
     } else {
       grp.position.set(-1.9, 0, 0.8);
+      grp.scale.setScalar(1);
     }
     ud.homeX = grp.position.x;
     ud.active = !f.fainted && i === battle.ai;
     if (!f.fainted && !ud.anim) ud.fainted = false;
     ud.targetYaw = faceYawFor(grp); // face the opponent
     ud.ring.material.color.set(ud.active ? 0xffd45e : new THREE.Color(ELEMS[f.el].color));
-    ud.updateBar();
   });
   battle.foes.forEach((f, i) => {
     const grp = arena.fighters.find(g => g.userData.fighter === f);
@@ -2205,17 +2258,17 @@ function syncBattle3D() {
     if (f.fainted) { if (!ud.anim) poseKO(ud, -1); }
     else { ud.bodyGroup.rotation.z = 0; ud.bodyGroup.position.y = ud.baseY||0; }
     if (benchIdx >= 0) {
-      const p = slotPositions(false, 0, benchIdx);
-      grp.position.set(p.x, 0, p.z);
+      grp.position.set(2.2 + benchIdx * 2.2, 0, 0.8 - (benchIdx + 1) * 2.6);
+      grp.scale.setScalar(0.85);
     } else {
       grp.position.set(1.9, 0, 0.8);
+      grp.scale.setScalar(1);
     }
     ud.homeX = grp.position.x;
     ud.active = !f.fainted && i === battle.bi;
     if (!f.fainted && !ud.anim) ud.fainted = false;
     ud.targetYaw = faceYawFor(grp); // face the opponent
     ud.ring.material.color.set(ud.active ? 0xffd45e : new THREE.Color(ELEMS[f.el].color));
-    ud.updateBar();
   });
 }
 
@@ -2518,11 +2571,32 @@ async function spawnMenuFigures() {
     grp.position.x = (i - 2.5) * 2.9;
     grp.position.z = 1.5;
     grp.userData.menuFig = true;
+    grp.userData.revealed = true;
     grp.userData.ring.visible = false;
     grp.children.forEach(c => { if (c.isSprite) c.visible = false; });
     arena.fighters.push(grp);
     menuFigures.push(grp);
   }
+}
+
+/* name tags above the two active fighters only, clamped on-screen */
+function updateTags() {
+  const ta = document.getElementById('tagA'), tf = document.getElementById('tagF');
+  if (!ta || !tf) return;
+  if (!battle || !arena.fighters.length) { ta.style.display = tf.style.display = 'none'; return; }
+  const w = window.innerWidth, h = window.innerHeight;
+  const put = (el, isAlly) => {
+    const grp = activeGroup3D(isAlly);
+    if (!grp || !grp.visible || grp.userData.fainted) { el.style.display = 'none'; return; }
+    const v = new THREE.Vector3(grp.position.x, 2.8, grp.position.z).project(arena.camera);
+    const x = Math.min(w - 74, Math.max(74, (v.x * 0.5 + 0.5) * w));
+    const y = Math.min(h - 300, Math.max(96, (-v.y * 0.5 + 0.5) * h));
+    el.style.display = 'block';
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.textContent = grp.userData.fighter.name;
+  };
+  put(ta, true); put(tf, false);
 }
 
 function animate() {
@@ -2557,8 +2631,10 @@ function animate() {
     arena.camera.position.set(o.cx + Math.cos(o.a) * o.r, o.h, o.cz + Math.sin(o.a) * o.r);
     arena.camLook.lerp(new THREE.Vector3(o.cx, o.lookY, o.cz), 0.08);
   } else if (arena.camGoalPos) {
-    arena.camera.position.lerp(arena.camGoalPos, arena.camK);
-    arena.camLook.lerp(arena.camGoalLook, arena.camK * 1.5);
+    // frame-rate independent easing so framing converges at the same rate everywhere
+    const f = 1 - Math.pow(1 - arena.camK, dt * 60);
+    arena.camera.position.lerp(arena.camGoalPos, f);
+    arena.camLook.lerp(arena.camGoalLook, Math.min(1, f * 1.5));
   } else {
     arena.camLook.lerp(new THREE.Vector3(0, 1.8, 0), 0.05);
   }
@@ -2569,6 +2645,8 @@ function animate() {
     arena.shake *= 0.88;
   }
 
+  updateTags();
+  fitScreens();
   arena.renderer.render(arena.scene, arena.camera);
 }
 
@@ -2700,11 +2778,11 @@ function makeCommentary(att, def, move, mult, isUlt) {
     `${att.name} isn't holding back — ${mv}!`,
   ];
   if (mult >= 2) return pick([
-    `OOOF! ${mv} lands super effectively on ${def.name}!`,
+    `OOOF! Element advantage ×2 — ${mv} slams ${def.name} for double damage!`,
     `${def.name} is getting hammered — ${mv} does HUGE damage!`]);
   if (mult <= 0.5) return pick([
     `${mv} hits ${def.name}… barely makes a dent.`,
-    `${def.name} shrugs off ${mv}. Not very effective!`]);
+    `${def.name} shrugs off ${mv} — resisted, half damage only!`]);
   return pick(lines);
 }
 
@@ -2712,7 +2790,6 @@ function syncHud() {
   if (!battle) return;
   setPlate('ally', activeAlly());
   setPlate('foe', activeFoe());
-  for (const grp of arena.fighters) if (grp.userData.updateBar) grp.userData.updateBar();
   drawScreens();
 }
 function setPlate(side, f) {
@@ -2782,9 +2859,10 @@ function renderTeamSlots() {
     const d = document.createElement('div');
     d.className = 'slot' + (fig ? ' filled' : '');
     if (fig) {
-      const art = artImgTag(fig.name, '');
-      d.innerHTML = (art || placeholderDiv(fig.name, 64)) +
-        `<div><b>${fig.name}</b><br><span style="color:${ELEMS[fig.el].color}">${ELEMS[fig.el].glyph} ${fig.el}</span></div>`;
+      d.appendChild(thumbImg(fig, 64));
+      const info = document.createElement('div');
+      info.innerHTML = `<b>${fig.name}</b><br><span style="color:${ELEMS[fig.el].color}">${ELEMS[fig.el].glyph} ${fig.el}</span>`;
+      d.appendChild(info);
       d.onclick = () => clearSlot(i);
     } else {
       d.innerHTML = '<div style="font-size:24px">＋</div><div>Slot ' + (i+1) + '</div>';
@@ -2863,7 +2941,7 @@ function logB(html) {
   p.innerHTML = html;
   el.appendChild(p);
   el.scrollTop = el.scrollHeight;
-  while (el.children.length > 40) el.removeChild(el.firstChild);
+  while (el.children.length > 2) el.removeChild(el.firstChild); // max 2 lines in the panel strip
 }
 
 function floatDmgAt(worldPos, text, color, crit) {
@@ -2890,8 +2968,8 @@ function doAttack(att, def, move, attGrp, defGrp) {
   const col = m >= 2 ? '#6fe07f' : m <= 0.5 ? '#ff9f6f' : '#fff';
   const isUlt = move.pow >= 40;
   let note = '';
-  if (m >= 2) note = ' <b style="color:#6fe07f">It\'s super effective!</b>';
-  else if (m <= 0.5) note = ' <span style="color:#ff9f6f">Not very effective…</span>';
+  if (m >= 2) note = ' <b style="color:#6fe07f">⚡ Element advantage ×2!</b>';
+  else if (m <= 0.5) note = ' <span style="color:#ff9f6f">🛡 Resisted ×½…</span>';
   logB(`<b>${att.name}</b> used <b style="color:${ELEMS[move.el].color}">${move.name}</b> for ${dmg}.${note}`);
   say(makeCommentary(att, def, move, m, isUlt));
   att.ult = Math.min(100, att.ult + (isUlt ? 0 : 14));
@@ -2914,8 +2992,8 @@ function doAttack(att, def, move, attGrp, defGrp) {
       Snd.hit(isUlt ? 1 : big ? 0.7 : 0.45);
       if (big) camHit(defGrp);
       floatDmgAt(hitPos, '-' + dmg + (m >= 2 ? ' ▲' : m <= 0.5 ? ' ▽' : ''), col, isUlt || m >= 2);
-      if (m >= 2) popup('SUPER EFFECTIVE!', 'green');
-      else if (m <= 0.5) popup('NOT VERY EFFECTIVE', 'orange');
+      if (m >= 2) popup('⚡ ELEMENT ADVANTAGE ×2!', 'green');
+      else if (m <= 0.5) popup('🛡 RESISTED ×½', 'orange');
       if (isUlt) popup('ULTIMATE!', 'white');
       crowdCheer(big ? 1.6 : 0.8);
       syncHud();
@@ -2947,6 +3025,8 @@ function doAttack(att, def, move, attGrp, defGrp) {
       syncHud();
     }, seqMs);
   }
+  // drift back to the wide battle cam once the impact has landed
+  setTimeout(() => { if (battle && !battle.over && !arena.paused) battleCam(); }, seqMs + 500);
   return seqMs;
 }
 
@@ -3038,6 +3118,19 @@ function checkEnd() {
   if (alliesAlive && foesAlive) return false;
   battle.over = true;
   const won = foesAlive === false;
+  renderBattle();
+  // dramatic finish: slow-mo winner's orbit + victory pose, crowd goes wild
+  setTimeout(() => {
+    const champSide = won ? battle.allies : battle.foes;
+    const champ = champSide.find(f => !f.fainted);
+    const grp = champ ? arena.fighters.find(g => g.userData.fighter === champ) : null;
+    if (grp) {
+      camVictory(grp);
+      setAnim(grp.userData, { phase: 'victory', dur: 2.4, t: 0 });
+    }
+    if (won) { Snd.victory(); crowdCheer(3.5); }
+    else Snd.defeat();
+  }, 1300);
   setTimeout(() => {
     document.getElementById('resultTitle').textContent = won ? '🏆 VICTORY!' : '💀 DEFEAT';
     document.getElementById('resultTitle').style.color = won ? 'var(--gold)' : 'var(--bad)';
@@ -3052,8 +3145,10 @@ function checkEnd() {
       }
     }
     document.getElementById('resultSub').textContent = sub;
+    const nb = document.getElementById('nextStageBtn');
+    if (nb) nb.style.display = (won && battleMode === 'campaign' && campaignStage < 7) ? '' : 'none';
     go('result');
-  }, 1400); // let the defeat/victory animation play out first
+  }, 3600); // let the victory orbit play out first
   return true;
 }
 
@@ -3061,6 +3156,8 @@ function afterResult(what) {
   if (what === 'again') {
     if (battleMode === 'campaign') startCampaignStage(campaignStage);
     else go('team');
+  } else if (what === 'next') {
+    startCampaignStage(Math.min(campaignStage + 1, 7));
   }
 }
 
@@ -3074,33 +3171,38 @@ function renderBattle() {
   const mb = document.getElementById('moveBtns');
   mb.innerHTML = '';
   if (act && !battle.over) {
-    act.kit.basics.forEach(mv => {
+    const btn = (icon, name, meta, cls, onClick, disabled, meterPct) => {
       const b = document.createElement('button');
-      b.innerHTML = `${ELEMS[mv.el].glyph} ${mv.name}<span class="mpow">${mv.pow} pw</span>`;
-      b.onclick = () => playerMove(Object.assign({type:'basic'}, mv));
-      b.disabled = battle.busy;
+      if (cls) b.className = cls;
+      b.innerHTML = `<span class="mvBtn">${meterPct !== undefined ? `<span class="ultMeter" style="width:${meterPct}%"></span>` : ''}` +
+        `<span class="mvIcon">${icon}</span><span class="mvName">${name}</span>` +
+        `<span class="mvMeta">${meta}</span></span>`;
+      b.onclick = onClick;
+      b.disabled = disabled;
       mb.appendChild(b);
+    };
+    act.kit.basics.forEach(mv => {
+      btn(ELEMS[mv.el].glyph, mv.name, `<span class="mvBadge">⚔ ${mv.pow} pw</span>`,
+        '', () => playerMove(Object.assign({type:'basic'}, mv)), battle.busy);
     });
     const sp = act.kit.special;
-    const sb = document.createElement('button');
-    sb.className = 'gold';
-    sb.innerHTML = `✦ ${sp.name}<span class="mpow">${sp.cost}⚡</span>`;
-    sb.disabled = battle.busy || act.energy < sp.cost;
-    sb.onclick = () => playerMove(Object.assign({type:'special'}, sp));
-    mb.appendChild(sb);
-    const ub = document.createElement('button');
-    ub.innerHTML = `🌟 ULTIMATE: ${act.kit.ultimate.name}<span class="mpow">${act.ult}%</span>`;
-    ub.disabled = battle.busy || act.ult < 100;
-    if (act.ult >= 100) ub.style.background = 'linear-gradient(180deg,#8f3ab8,#5a1f78)';
-    ub.onclick = playerUltimate;
-    mb.appendChild(ub);
+    btn('✦', sp.name, `<span class="mvBadge">${sp.cost} ⚡</span>`, 'gold',
+      () => playerMove(Object.assign({type:'special'}, sp)), battle.busy || act.energy < sp.cost);
+    const ult = act.kit.ultimate;
+    const ready = act.ult >= 100;
+    btn(ready ? '🌟' : '🔒', 'ULTIMATE: ' + ult.name,
+      ready ? '<span class="mvBadge">READY!</span>' : `<span class="mvBadge">${act.ult}% charged</span>`,
+      'ultLock' + (ready ? ' ultReady' : ''), playerUltimate, battle.busy || !ready,
+      ready ? undefined : act.ult);
   }
   document.getElementById('energyLabel').textContent = act ? `⚡ Energy: ${act.energy}/100 · 🌟 Ult: ${act.ult}%` : '';
+  if (arena.mode === 'battle') battleCam(); // panel height may have changed
   document.getElementById('turnLabel').textContent = `Turn ${battle.turn}`;
+  syncHud();
 
   const ex = document.getElementById('battleExtra');
   ex.innerHTML = '';
-  battle.allies.forEach((f, i) => {
+  if (!battle.over) battle.allies.forEach((f, i) => {
     if (i === battle.ai || f.fainted) return;
     const b = document.createElement('button');
     b.textContent = `🔄 Swap to ${f.name}`;
@@ -3141,11 +3243,13 @@ function renderRoster() {
   for (const f of list) {
     const d = document.createElement('div');
     d.className = 'rcard';
-    const art = artImgTag(f.name, '');
-    d.innerHTML = (art || placeholderDiv(f.name, 52)) +
-      `<div class="rn">${f.name}</div>
+    d.appendChild(thumbImg(f, 52));
+    const info = document.createElement('div');
+    info.style.minWidth = '0';
+    info.innerHTML = `<div class="rn">${f.name}</div>
        <div style="color:${ELEMS[f.el].color}">${ELEMS[f.el].glyph} ${f.el}</div>
        <div class="dim">#${f.charId} ${f.swap ? (f.swap==='Top'?'⇅':'⇊') : ''} ${f.mini?'M':''} ${f.giant?'G':''} ${f.trap?'🔒':''} ${f.supercharger?'SC':''}</div>`;
+    d.appendChild(info);
     d.onclick = () => { if (addFigure(f)) toast(f.name + ' added to team!'); };
     grid.appendChild(d);
   }
@@ -3181,7 +3285,7 @@ function renderPortalScreen() {
   for (const [serial, name] of scannedSerials) {
     const d = document.createElement('span');
     d.className = 'badge';
-    d.textContent = `${name} (${serial.toString(16).toUpperCase()})`;
+    d.appendChild(document.createTextNode(`${name} (${serial.toString(16).toUpperCase()})`));
     box.appendChild(d);
   }
   if (!scannedSerials.size) box.innerHTML = '<span class="dim">none yet</span>';
@@ -3412,6 +3516,7 @@ function renderCampaign() {
 initArena();
 menuCam();
 renderTeamSlots();
+updateSoundBtns();
 </script>
 </body>
 </html>
