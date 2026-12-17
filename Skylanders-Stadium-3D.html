@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Skylanders Stadium 3D</title>
 <style>
@@ -55,7 +56,7 @@
   #moveBtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
   @media (max-width:520px){
     #moveBtns{grid-template-columns:1fr}
-    #moveBtns button{min-height:40px}
+    #moveBtns button{min-height:36px}
   }
   #moveBtns button{text-align:left;font-size:13px;min-height:42px;position:relative}
   #moveBtns .mpow{float:right;color:var(--dim);font-size:11px}
@@ -164,6 +165,7 @@
     .mvIcon{flex:0 0 20px;height:20px;font-size:11px;border-radius:6px}
     .mvBtn{gap:5px}
     .mvBadge{font-size:9px;padding:0 4px}
+    .mvName{font-size:10px}
     #battleExtra button{min-height:26px;font-size:11px}
     #battleCmd{padding:6px 8px}
     .plate .pname{font-size:11px}
@@ -322,7 +324,7 @@
     <input id="rosterFilter" placeholder="Search name, element, game…" oninput="renderRoster()">
     <select id="rosterGame" onchange="renderRoster()"><option value="">All games</option></select>
   </div>
-  <p class="dim">Tap a figure to add it to your team (max 3). Each card shows a live 3D render of that figure's arena model.</p>
+  <p class="dim">Tap a figure to add it to your team (max 3). Each card shows the genuine Skylanders figure render used in the arena.</p>
   <div id="rosterGrid"></div>
 </div>
 
@@ -363,6 +365,7 @@
 <script src="lib/three.min.js" onerror="console.warn('three.min.js missing');"></script>
 <script src="lib/gltfloader.js" onerror="console.warn('gltfloader.js missing — user models disabled');"></script>
 <script src="lib/skeletonutils.js" onerror="console.warn('skeletonutils.js missing — rigged models may not animate');"></script>
+<script src="assets/art_data.js" onerror="console.warn('art_data.js missing — falling back to assets/figures/*.png only'); window.ART_DATA = window.ART_DATA || {};"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -794,13 +797,130 @@ function villainFighter(name, hpScale) {
 }
 
 /* =====================================================================
-   FIGURE THUMBNAILS — each figure's procedural 3D model is rendered once
-   into a small data URL (offscreen renderer, batched) and shown on the
-   roster / team / portal cards instead of a flat element icon.
+   REAL FIGURE ART — every roster name maps to its genuine Skylanders
+   figure render in assets/figures/<slug>.png (embedded base64 fallback in
+   assets/art_data.js for file:// use). Used by the roster/team thumbnails
+   and as the 3D arena model texture (user .glb files still take priority).
+   ===================================================================== */
+const ART_MAP = {
+  'Spyro':'spyro','Stealth Elf':'stealth-elf','Trigger Happy':'trigger-happy','Gill Grunt':'gill-grunt',
+  'Zap':'zap','Bash':'bash','Dino-Rang':'dino-rang','Prism Break':'prism-break','Eruptor':'eruptor',
+  'Voodood':'voodood','Wrath':'wrath','Sunburn':'sunburn','Ghost Roaster':'ghost-roaster','Hex':'hex',
+  'Chop Chop':'chop-chop','Cynder':'cynder','Double Trouble':'double-trouble','Drobot':'drobot',
+  'Drill Sergeant':'drill-sergeant','Boomer':'boomer','Wham-Shell':'wham-shell','Slam Bam':'slam-bam',
+  'Ignitor':'ignitor','Flameslinger':'flameslinger','Warnado':'warnado','Sonic Boom':'sonic-boom',
+  'Lightning Rod':'lightning-rod','Wind-Up':'wind-up','Hoot Loop':'hoot-loop','Trap Shadow':'trap-shadow',
+  'Dune Bug':'dune-bug','Star Strike':'star-strike','Pop Fizz':'pop-fizz','Sprung':'sprung','Riptide':'riptide',
+  'Bump Up':'bump-up','Shroomboom':'shroomboom','Tree Rex':'tree-rex','Wrecking Ball':'wrecking-ball',
+  'Camo':'camo','Zook':'zook','Thumpback':'thumpback','Hot Head':'hot-head','Chill':'chill',
+  'Bad Juju':'bad-juju','Golden Queen':'golden-queen','Nightfall':'nightfall','Astroblast':'astroblast',
+  'Kaos':'kaos','Chompy Mage':'chompy-mage','Chef Pepper Jack':'chef-pepper-jack','Dr. Neo Cortex':'dr-neo-cortex',
+  'Hood Sickle':'hood-sickle','Wolfgang':'wolfgang','Fisticuffs':'fisticuffs','Char':'char',
+  'Trail Blazer':'trail-blazer','Wallop':'wallop','Score Hound':'score-hound','Flashwing':'flashwing',
+  'Swarm':'swarm','Crusher':'crusher','Ninjini':'ninjini','Fright Rider':'fright-rider','Eye-Brawl':'eye-brawl',
+  'Bouncer':'bouncer','Jet-Vac':'jet-vac','Food Fight':'food-fight',
+  'Déjà Vu':'deja-vu',"Cap'n Cluck":'capn-cluck',
+  'Hurricane Jet-Vac':'hurricane-jet-vac','Double Dare Trigger Happy':'double-dare-trigger-happy',
+  'Super Shot Stealth Elf':'super-shot-stealth-elf','Shark Shooter Terrafin':'shark-shooter-terrafin',
+  'Bone Bash Roller Brawl':'bone-bash-roller-brawl','Big Bubble Pop Fizz':'big-bubble-pop-fizz',
+  'Lava Lance Eruptor':'lava-lance-eruptor','Deep Dive Gill Grunt':'deep-dive-gill-grunt',
+  'Turbo Charge Donkey Kong':'turbo-charge-donkey-kong','Hammer Slam Bowser':'hammer-slam-bowser',
+};
+function figureSlug(name) {
+  return ART_MAP[name] || slugify(name);
+}
+function artUrl(name) {
+  return 'assets/figures/' + figureSlug(name) + '.png';
+}
+const artCache = new Map(); // name -> Promise<HTMLImageElement|null>
+/* Load a figure's real art. Routes through XHR->blob->objectURL so the image
+   stays canvas/WebGL-safe under file://; falls back to the embedded base64
+   set in assets/art_data.js, then to a direct <img> load, then to null. */
+function figureArt(name) {
+  if (artCache.has(name)) return artCache.get(name);
+  const p = new Promise(res => {
+    const embedded = () => {
+      const src = window.ART_DATA && window.ART_DATA[figureSlug(name)];
+      if (!src) return res(null);
+      const im2 = new Image();
+      im2.onload = () => res(im2);
+      im2.onerror = () => res(null);
+      im2.src = src;
+    };
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', artUrl(name), true);
+    xhr.responseType = 'blob';
+    xhr.onload = () => {
+      if ((xhr.status === 0 || xhr.status === 200) && xhr.response) {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = embedded;
+        im.src = URL.createObjectURL(xhr.response);
+      } else embedded();
+    };
+    xhr.onerror = () => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = embedded;
+      im.src = artUrl(name);
+    };
+    xhr.send();
+  });
+  artCache.set(name, p);
+  return p;
+}
+function blobToTex(blob, res) {
+  const im = new Image();
+  im.onload = () => {
+    const t = new THREE.Texture(im);
+    t.needsUpdate = true;
+    t.anisotropy = 4;
+    t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
+    res(t);
+  };
+  im.onerror = () => res(null);
+  im.src = URL.createObjectURL(blob);
+}
+// Texture for 3D use: fetch as blob -> objectURL (works under file:// where a
+// plain file:// image would be rejected by WebGL as cross-origin).
+function figureTex3D(name) {
+  return new Promise(res => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', artUrl(name), true);
+    xhr.responseType = 'blob';
+    xhr.onload = () => {
+      if ((xhr.status === 0 || xhr.status === 200) && xhr.response) blobToTex(xhr.response, res);
+      else embeddedTex3D(name, res);
+    };
+    xhr.onerror = () => embeddedTex3D(name, res);
+    xhr.send();
+  });
+}
+// embedded base64 art (assets/art_data.js) — data URIs are same-origin so
+// WebGL accepts them even under file://
+function embeddedTex3D(name, res) {
+  const src = window.ART_DATA && window.ART_DATA[figureSlug(name)];
+  if (!src) return res(null);
+  const im = new Image();
+  im.onload = () => {
+    const t = new THREE.Texture(im);
+    t.needsUpdate = true;
+    t.anisotropy = 4;
+    t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
+    res(t);
+  };
+  im.onerror = () => res(null);
+  im.src = src;
+}
+
+/* =====================================================================
+   FIGURE THUMBNAILS — real figure art when available; otherwise the
+   figure's procedural 3D model is rendered once into a small data URL
+   (offscreen renderer, batched).
    ===================================================================== */
 const THUMBS = {};            // name -> data URL
 const THUMB_QUEUE = [];       // names awaiting a render
-const THUMB_LIVE = new Map(); // name -> <img> currently in the DOM
+const THUMB_LIVE = new Map(); // name -> Set of <img> awaiting a procedural render
 let thumbRenderer = null, thumbScene = null, thumbCam = null, thumbBusy = false;
 
 function thumbInit() {
@@ -825,20 +945,34 @@ function thumbImg(fig, size) {
     im.src = THUMBS[fig.name];
   } else {
     im.style.visibility = 'hidden';
-    THUMB_LIVE.set(fig.name, im);
-    thumbInit();
-    if (!THUMB_QUEUE.includes(fig.name)) THUMB_QUEUE.push(fig.name);
-    pumpThumbs();
+    // prefer the genuine figure render; procedural 3D render is the fallback
+    figureArt(fig.name).then(img => {
+      if (img && img.width) {
+        THUMBS[fig.name] = img.src;
+        if (im.isConnected) { im.src = img.src; im.style.visibility = 'visible'; }
+      } else {
+        queueProcThumb(fig, im);
+      }
+    }).catch(() => queueProcThumb(fig, im));
   }
   return im;
+}
+function queueProcThumb(fig, im) {
+  if (!THUMB_LIVE.has(fig.name)) THUMB_LIVE.set(fig.name, new Set());
+  THUMB_LIVE.get(fig.name).add(im);
+  thumbInit();
+  if (!THUMB_QUEUE.includes(fig.name)) THUMB_QUEUE.push(fig.name);
+  pumpThumbs();
 }
 function pumpThumbs() {
   if (thumbBusy || !THUMB_QUEUE.length) return;
   thumbBusy = true;
   const batch = THUMB_QUEUE.splice(0, 8);
   for (const name of batch) {
-    const fig = ROSTER.find(r => r.name === name);
-    if (!fig) continue;
+    // villains and swap variants may not be in ROSTER — build a stand-in so
+    // their procedural fallback still renders instead of staying invisible
+    const fig = ROSTER.find(r => r.name === name) ||
+      { name, el: (EXTRA_VILLAINS[name] || {}).el || E.DARK, fig: { game: 'Villain' } };
     try {
       const built = buildProceduralFighter(fig);
       const grp = new THREE.Group();
@@ -848,7 +982,12 @@ function pumpThumbs() {
       THUMBS[name] = thumbRenderer.domElement.toDataURL('image/png');
       thumbScene.remove(grp);
       const live = THUMB_LIVE.get(name);
-      if (live) { live.src = THUMBS[name]; live.style.visibility = 'visible'; }
+      if (live) {
+        for (const im of live) {
+          if (im.isConnected) { im.src = THUMBS[name]; im.style.visibility = 'visible'; }
+        }
+        live.clear();
+      }
     } catch (e) {}
   }
   thumbBusy = false;
@@ -1176,7 +1315,7 @@ function buildBigScreens(g) {
       map: glowTex(), color: 0xffd45e, transparent: true, opacity: 0.5,
       blending: THREE.AdditiveBlending, depthWrite: false }));
     glow.scale.set(9, 5.5, 1);
-    const x = side * 4.4, z = -12.8, y = 7.5;
+    const x = side * 4.4, z = -12.8, y = 5.4;
     glow.position.set(x, y, z + 0.4);
     scr.position.set(x, y, z);
     frame.position.set(x, y, z - 0.3);
@@ -1480,6 +1619,134 @@ function planBeast(P) {
   if (P.wings) rig.wings = makeWings(g, P, 1.2, 0, 0.7);
   return { group: g, rig, plan: 'beast' };
 }
+/* unicorn-dragon (Whirlwind, per the official Spyro's Adventure render):
+   rearing quadruped with dragon skull head, open jaw + fangs, unicorn horns,
+   feathered ear frills, cream belly plates, white feathered wings, tail plume */
+function planUnidragon(P) {
+  const rig = {};
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.26, 0.92, 14), P.matMain);
+  body.rotation.x = Math.PI / 2 - 0.16; body.position.set(0, 0.98, -0.06);
+  g.add(body);
+  rig.torso = body; rig.torsoSY = 1;
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), P.matMain);
+  chest.position.set(0, 1.08, 0.36); chest.scale.set(0.95, 1.1, 0.85);
+  g.add(chest);
+  // cream segmented belly plates running down the chest
+  for (let i = 0; i < 4; i++) {
+    const pl = new THREE.Mesh(new THREE.SphereGeometry(0.17 - i * 0.015, 12, 8), P.matBelly);
+    pl.scale.set(1, 0.62, 0.5);
+    pl.position.set(0, 1.24 - i * 0.15, 0.6 - i * 0.02);
+    g.add(pl);
+  }
+  // four legs ending in dark claws
+  const legAt = (x, y, z, len, r) => {
+    const leg = makeLimb(g, P.matMain, len, r, x, y, z);
+    for (let i = 0; i < 3; i++) {
+      const a = (i - 1) * 0.55;
+      const c = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.15, 6), P.matDark);
+      c.position.set(Math.sin(a) * 0.08, -len - 0.03, 0.08 + Math.cos(a) * 0.05);
+      c.rotation.x = 2.1;
+      leg.add(c);
+    }
+    return leg;
+  };
+  rig.armL = legAt(-0.27, 0.86, 0.42, 0.62, 0.085);
+  rig.armR = legAt(0.27, 0.86, 0.42, 0.62, 0.085);
+  rig.legL = legAt(-0.25, 0.86, -0.36, 0.62, 0.1);
+  rig.legR = legAt(0.25, 0.86, -0.36, 0.62, 0.1);
+  // head: dragon skull with open jaw, fangs, brow ridges and unicorn horns
+  const head = new THREE.Group();
+  head.position.set(0, 1.34, 0.56);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 13), P.matMain);
+  skull.scale.set(1, 0.95, 1.05);
+  head.add(skull);
+  for (const sx of [-1, 1]) { // brow ridges over the eyes
+    const br = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), P.matDark);
+    br.scale.set(1.15, 0.45, 0.6);
+    br.position.set(sx * 0.11, 0.13, 0.17);
+    br.rotation.z = -sx * 0.25;
+    head.add(br);
+  }
+  const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.15, 0.3, 10), P.matMain);
+  snout.rotation.x = Math.PI / 2; snout.position.set(0, 0, 0.28);
+  head.add(snout);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), P.matDark);
+  nose.position.set(0, 0.05, 0.42);
+  head.add(nose);
+  // open mouth: red interior, hinged lower jaw, two fangs
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), fighterMat(0xc03848, { roughness: 0.5 }));
+  mouth.scale.set(0.9, 0.55, 0.9); mouth.position.set(0, -0.12, 0.24);
+  head.add(mouth);
+  const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), P.matMain);
+  jaw.scale.set(0.8, 0.42, 1.25); jaw.position.set(0, -0.2, 0.24); jaw.rotation.x = 0.45;
+  head.add(jaw);
+  for (const sx of [-1, 1]) {
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.09, 6), P.matBelly);
+    f.rotation.x = Math.PI; f.position.set(sx * 0.06, -0.1, 0.36);
+    head.add(f);
+  }
+  addEyes(head, 0.05, 0.17, 0.06, 0.115, P.eyeGlow);
+  // unicorn horns: one rising from the crown, one jutting forward from the brow
+  const horn1 = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.52, 10), P.matAccent);
+  horn1.position.set(0, 0.36, -0.04); horn1.rotation.x = -0.22;
+  head.add(horn1);
+  const horn2 = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.34, 8), P.matAccent);
+  horn2.position.set(0, 0.18, 0.2); horn2.rotation.x = 1.15;
+  head.add(horn2);
+  // big feathered ear frills swept up and out, blue outside and white inside
+  for (const sx of [-1, 1]) {
+    const fr = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.52, 8), P.matMain);
+    fr.scale.z = 0.4;
+    fr.position.set(sx * 0.22, 0.26, -0.08);
+    fr.rotation.z = -sx * 0.55; fr.rotation.x = -0.15;
+    head.add(fr);
+    const fi = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.38, 8), P.matAccent);
+    fi.scale.z = 0.35;
+    fi.position.set(sx * 0.2, 0.25, -0.04);
+    fi.rotation.z = -sx * 0.55; fi.rotation.x = -0.15;
+    head.add(fi);
+  }
+  g.add(head);
+  rig.head = head;
+  // white feathered wings swept up and out from the shoulders
+  if (P.wings) {
+    rig.wings = [];
+    for (const sx of [-1, 1]) {
+      const w = new THREE.Group();
+      w.position.set(sx * 0.16, 1.26, -0.08);
+      for (let i = 0; i < 4; i++) {
+        const f = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.95 - i * 0.12, 6), i === 0 ? P.matMain : P.matAccent);
+        f.scale.z = 0.32;
+        f.position.set(sx * (0.12 + i * 0.13), 0.32 - i * 0.04, -i * 0.04);
+        f.rotation.z = -sx * (0.7 - i * 0.14);
+        w.add(f);
+      }
+      g.add(w);
+      rig.wings.push(w);
+    }
+  }
+  // feathery tail plume fanned out behind
+  if (P.tail) {
+    rig.tail = [];
+    for (let i = 0; i < 5; i++) {
+      const a = (i - 2) * 0.34;
+      const f = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.55 - Math.abs(i - 2) * 0.07, 6),
+        i % 2 ? P.matAccent : P.matMain);
+      f.position.set(Math.sin(a) * 0.16, 1.14 + Math.cos(a) * 0.04, -0.5);
+      f.rotation.z = -a; f.rotation.x = -0.75;
+      g.add(f);
+      rig.tail.push(f);
+    }
+  }
+  // spike ridge from neck to hips
+  if (P.spikes) for (let i = 0; i < 4; i++) {
+    const s = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.22, 6), P.matAccent);
+    s.position.set(0, 1.34 - i * 0.1, 0.12 - i * 0.26); s.rotation.x = -0.5;
+    g.add(s);
+  }
+  return { group: g, rig, plan: 'unidragon' };
+}
 function planFlyer(P) {
   const rig = {};
   const g = new THREE.Group();
@@ -1734,35 +2001,344 @@ const PLAN_BY_ELEMENT = {
   Dark:   ['beast', 'serpent', 'golem', 'flyer'],
 };
 
+/* per-character reference specs, looked up against Skylanders wiki renders:
+   [bodyPlan, main, belly, accent, parts, weapon, hat]
+   parts flags: w wings h horns t tail s spikes p pads e ears c crest */
+const CHAR_SPEC = {};
+function defineSpecs(entries) {
+  for (const [name, plan, main, belly, accent, parts, weapon, hat, hatCol] of entries) {
+    CHAR_SPEC[name] = { plan, main, belly, accent, parts: parts || '', weapon: weapon || '', hat: hat || '', hatCol: hatCol || '' };
+  }
+}
+defineSpecs([
+// --- Spyro's Adventure core 32, checked against Skylanders wiki renders ---
+["Whirlwind", "unidragon", "#2f6fc8", "#ece5d2", "#eef4fb", "wts", "", ""],
+["Sonic Boom", "beast", "#191922", "#2e2e3a", "#3fa0e0", "wt", "", ""],
+["Warnado", "beast", "#2f6fd0", "#7fc4e8", "#1b3f8f", "ts", "", ""],
+["Bash", "beast", "#8a5a28", "#c89050", "#6e4218", "sth", "", ""],
+["Terrafin", "beast", "#2e2e33", "#4a4a52", "#ff7a1e", "t", "", ""],
+["Prism Break", "golem", "#6a7a3a", "#8a9a4a", "#35e0b0", "p", "", ""],
+["Sunburn", "beast", "#d8401e", "#f0a030", "#ffd23e", "wct", "", ""],
+["Ignitor", "robot", "#4a5568", "#2b3242", "#ff7a1e", "", "sword", ""],
+["Flameslinger", "biped", "#4a9a40", "#c89868", "#e0b040", "e", "bow", "band"],
+["Wham-Shell", "biped", "#c03028", "#e06040", "#f0d0a0", "p", "claw", ""],
+["Gill Grunt", "biped", "#1e8a7a", "#7ad0c0", "#2a2a30", "c", "gun", ""],
+["Spyro", "beast", "#6a4ad0", "#d09040", "#e0a030", "hwt", "", ""],
+["Voodood", "biped", "#6a8a3a", "#8aa04a", "#b0b8c0", "h", "axe", "helm"],
+["Trigger Happy", "biped", "#d03828", "#e8d8b0", "#e8b020", "", "guns", ""],
+["Drobot", "robot", "#4a6a8a", "#2a3a4a", "#7ad0f0", "w", "gun", ""],
+["Boomer", "biped", "#4a8a3a", "#6aa84a", "#7a5a28", "", "", ""],
+["Wrecking Ball", "serpent", "#2f6fd0", "#7ab0e0", "#e03028", "", "", ""],
+["Zook", "biped", "#58a838", "#a0d060", "#e04030", "s", "", ""],
+["Stealth Elf", "biped", "#3a8a4a", "#2a6a3a", "#2868c8", "", "claw", "hood"],
+["Dark Spyro", "beast", "#2a2438", "#4a3a58", "#c8c8d0", "hwt", "", ""],
+["Hex", "spirit", "#1a1a24", "#2a2a3a", "#7ab0e0", "", "staff", "hood"],
+["Ghost Roaster", "biped", "#d8d0b0", "#e8e0c0", "#8a2020", "", "club", ""],
+["Cynder", "beast", "#58287a", "#7a48a0", "#d048a0", "hwt", "", ""],
+["Swarm", "flyer", "#e0a018", "#2a2418", "#f0d040", "w", "", ""],
+["Crusher", "golem", "#7a7a80", "#9a9aa0", "#7ae04a", "p", "gauntlet", ""],
+["Hot Head", "golem", "#3a2018", "#6a2a10", "#ff7a10", "s", "", ""],
+["Hot Dog", "beast", "#d03820", "#f0a020", "#ffd040", "et", "", ""],
+["Thumpback", "beast", "#4a7aa8", "#a0c0d8", "#6a8aa0", "t", "", ""],
+["Pop Fizz", "beast", "#3a6ac0", "#7aa0e0", "#e0d040", "et", "", ""],
+["Bouncer", "robot", "#d8a828", "#a07818", "#e04030", "", "gun", ""],
+["Sprocket", "biped", "#3a6ac0", "#d0a080", "#c0c8d0", "", "hammer", "cap", "#d04030"],
+["Shroomboom", "biped", "#e0c040", "#f0e0a0", "#d03020", "", "", "cap"],
+["Eye-Brawl", "robot", "#1e1e24", "#3a3a44", "#e0a020", "", "gauntlet", ""],
+["Gusto", "biped", "#c8d8e8", "#e8f0f8", "#4a6a9a", "e", "", ""],
+["Thunderbolt", "spirit", "#9aa4ae", "#c0c8d0", "#58c8e8", "", "", ""],
+["Blades", "beast", "#2a8ab0", "#a0d8e8", "#d0f0f8", "wte", "sword", ""],
+["Wallop", "golem", "#8a6a40", "#a8845a", "#e08018", "h", "gauntlet", ""],
+["Fist Bump", "golem", "#8a8a88", "#a8a8a4", "#2e2e30", "s", "gauntlet", ""],
+["Rocky Roll", "golem", "#2e2e32", "#4a4a50", "#8a6a40", "", "", "cap"],
+["Ka-Boom", "biped", "#c03020", "#e06040", "#d8a020", "", "", ""],
+["Trail Blazer", "beast", "#c02818", "#e07030", "#ff9020", "t", "", ""],
+["Snap Shot", "biped", "#2a8a9a", "#7ac8d0", "#d8a828", "", "bow", ""],
+["Lob-Star", "biped", "#1e4a7a", "#3a7ab0", "#7ad0f0", "", "claw", ""],
+["Echo", "beast", "#2aa8b8", "#a0e0e8", "#16606e", "s", "", ""],
+["Blastermind", "biped", "#7a5aa8", "#a888d0", "#d070e0", "", "", "cap"],
+["Déjà Vu", "robot", "#2a4a8a", "#4a6ab0", "#d8a828", "", "spear", ""],
+["Cobra Cadabra", "serpent", "#22202c", "#4a3a58", "#d8a828", "", "", ""],
+["Gearshift", "robot", "#d8dce0", "#a8b0b8", "#d8a828", "", "", ""],
+["Chopper", "beast", "#d87828", "#f0b060", "#8a2020", "et", "", ""],
+["Bushwhack", "biped", "#8a6a40", "#a8845a", "#58b838", "", "sword", "helm"],
+["Tuff Luck", "beast", "#d87020", "#f0c080", "#38a048", "et", "sword", ""],
+["High Five", "flyer", "#48b050", "#a0e070", "#58c8e8", "w", "", ""],
+["Krypt King", "biped", "#2a2620", "#4a4438", "#d8a828", "", "sword", "helm"],
+["Bat Spin", "flyer", "#c02838", "#7a1820", "#2e2e34", "w", "staff", ""],
+["Funny Bone", "beast", "#d8d0b0", "#e8e2c8", "#7ac838", "ht", "", ""],
+["Spotlight", "flyer", "#e8e8f0", "#ffffff", "#e8b020", "w", "", ""],
+["Knight Mare", "beast", "#1e4a4a", "#2a6a6a", "#b0c8d0", "t", "spear", ""],
+["Bop", "beast", "#8a6a40", "#b09060", "#d8b040", "t", "club", ""],
+["Spry", "beast", "#7a58c0", "#a888e0", "#e07828", "wt", "", ""],
+["Terrabite", "beast", "#6a6a70", "#9a9aa2", "#d87828", "h", "", ""],
+["Breeze", "beast", "#a8d8e8", "#e0f4fa", "#68a8c8", "wte", "", ""],
+["Pet-Vac", "flyer", "#2a4a7a", "#4a6a9a", "#c8d0d8", "w", "gauntlet", ""],
+["Small Fry", "beast", "#e07018", "#f8a030", "#2e2a28", "t", "", "helm"],
+["Gill Runt", "beast", "#3aa89a", "#a0e0d0", "#e8d040", "", "", ""],
+["Trigger Snappy", "beast", "#d87828", "#f0c080", "#8a4a18", "et", "guns", ""],
+["Barkley", "biped", "#7a5a30", "#a8845a", "#b03028", "", "club", ""],
+["Thumpling", "beast", "#8aa8b8", "#c0d8e0", "#5a7888", "", "", ""],
+["Eye-Small", "robot", "#1e1e24", "#3a3a44", "#e0a020", "", "gauntlet", ""],
+["King Pen", "biped", "#1a2a3a", "#e8e8e8", "#d8a828", "", "shield", "helm"],
+["Chopscotch", "biped", "#7a58a8", "#a888d0", "#c8ccd4", "", "hammer", ""],
+["Boom Bloom", "flyer", "#38a048", "#a0e070", "#d03028", "w", "", ""],
+["Barbella", "biped", "#2a2a32", "#d8b090", "#d8a020", "", "gauntlet", ""],
+["Air Strike", "flyer", "#2a2a32", "#4a4a54", "#d8a828", "w", "sword", ""],
+["Ambush", "biped", "#48a038", "#a0d868", "#c8b040", "", "sword", ""],
+["Dr. Krankcase", "biped", "#58b048", "#88d070", "#b02828", "", "gun", "tophat", "#b02828"],
+["Tae Kwon Crow", "flyer", "#c02828", "#e8e0d0", "#6a4a8a", "w", "", ""],
+["Golden Queen", "biped", "#d8a828", "#f0d060", "#2a8a7a", "", "staff", "crown"],
+["Pain-Yatta", "serpent", "#9a4ac0", "#c878e0", "#48c8e8", "", "", ""],
+["Mysticat", "biped", "#6a3a9a", "#9a6ac8", "#d8a828", "", "claw", ""],
+["Buckshot", "biped", "#d8d8e0", "#f0f0f4", "#b0b8c0", "", "sword", "helm"],
+["Aurora", "biped", "#e8e0d0", "#f8f0e0", "#d8a828", "", "sword", ""],
+["Chompy Mage", "biped", "#48a838", "#78d058", "#7a4a28", "", "staff", "hood"],
+["Bad Juju", "spirit", "#e078b8", "#f0a8d0", "#d8a828", "", "staff", ""],
+["Blaster-Tron", "robot", "#e088b8", "#f4c8dc", "#58c8e8", "", "gun", ""],
+["Ro-Bow", "robot", "#46584a", "#2a3830", "#c8a038", "", "bow", "hood"],
+["Kaos", "biped", "#4a4a52", "#6a6258", "#58a8e8", "", "", ""],
+["Wild Storm", "biped", "#2e3440", "#4a5260", "#c8a038", "", "sword", "helm"],
+["Crash Bandicoot", "beast", "#e07828", "#f0d8b0", "#3868c8", "et", "gauntlet", ""],
+["Dr. Neo Cortex", "biped", "#e8e4d8", "#d8d0c0", "#e8c020", "", "gun", ""],
+["Scratch", "flyer", "#7a58a8", "#a888d0", "#c838a8", "w", "claw", ""],
+["Pop Thorn", "beast", "#38a8d8", "#a0e0f0", "#e8c040", "s", "", ""],
+["Scorp", "beast", "#7a4a28", "#a87038", "#58c038", "ts", "claw", ""],
+["Fryno", "beast", "#2e2a28", "#4a4440", "#d8a020", "h", "gauntlet", ""],
+["Bumble Blast", "beast", "#7a4a28", "#e8b020", "#4a3018", "t", "", ""],
+["Zoo Lou", "biped", "#e8e8e8", "#f8f8f8", "#488838", "", "staff", ""],
+["Star Strike", "spirit", "#4a3a78", "#6a58a0", "#38c8b8", "", "staff", "hood"],
+["Countdown", "robot", "#26262e", "#3e3e4a", "#d8b040", "", "", ""],
+["Roller Brawl", "biped", "#2e2430", "#4a3a4e", "#d848a8", "", "claw", ""],
+["Grim Creeper", "spirit", "#1e2228", "#343a44", "#58c8e8", "", "scythe", ""],
+["Punk Shock", "biped", "#1e7a8a", "#48b0c0", "#d8a828", "c", "gun", ""],
+["Free Ranger", "flyer", "#2a58a8", "#e87828", "#c8ccd4", "w", "axe", ""],
+["Doom Stone", "golem", "#8a8a86", "#a8a8a2", "#48b068", "p", "", ""],
+["Fire Kraken", "beast", "#c82820", "#e8a020", "#2868c8", "ht", "", ""],
+["Grilla Drilla", "beast", "#6a5a48", "#9a8a70", "#d8a828", "", "gauntlet", ""],
+["Trap Shadow", "biped", "#4a3a8a", "#6a58b0", "#2e2a4a", "", "claw", ""],
+["Spy Rise", "robot", "#4a2a6a", "#6a4890", "#d8a020", "", "claw", ""],
+["Rattle Shake", "serpent", "#e8c040", "#f4dc80", "#8a4a28", "", "guns", "tophat", "#8a4a28"],
+["Wash Buckler", "biped", "#1e8a8a", "#58c0b8", "#2a2a32", "", "sword", "cap"],
+["High Volt", "robot", "#22222a", "#3a3a46", "#e8c020", "", "hammer", ""],
+["Stormblade", "flyer", "#6a48a8", "#b098d8", "#c8ccd8", "w", "sword", ""],
+["Smash Hit", "beast", "#8a8a90", "#b0b0b6", "#5a5a62", "", "club", ""],
+["Hurricane Jet-Vac", "flyer", "#2a4a8a", "#4a6ab0", "#c8a848", "w", "gun", ""],
+["Double Dare Trigger Happy", "biped", "#d03828", "#e8d8b0", "#ff8a18", "", "guns", ""],
+["Shark Shooter Terrafin", "beast", "#5a6a66", "#8a9a94", "#3a4440", "", "gun", ""],
+["Bone Bash Roller Brawl", "biped", "#d8d0c0", "#e8e2d4", "#d848a8", "", "club", ""],
+["Lava Lance Eruptor", "beast", "#c83818", "#f0a020", "#2a68b0", "ht", "spear", ""],
+["Deep Dive Gill Grunt", "biped", "#1e8a7a", "#7ad0c0", "#d8a828", "c", "spear", ""],
+["Hammer Slam Bowser", "beast", "#e0a020", "#f0d080", "#3a8a38", "hs", "hammer", ""],
+["Dive-Clops", "robot", "#2a6ab0", "#4a8ad0", "#8ad048", "", "gauntlet", ""],
+["Nightfall", "spirit", "#241e30", "#3e3450", "#b098d8", "", "claw", ""],
+["Thrillipede", "serpent", "#48a848", "#78d070", "#c8a038", "s", "", ""],
+["Stratosphere", "spirit", "#7ab8d8", "#c8e8f4", "#ffffff", "", "", ""],
+["Cap'n Cluck", "flyer", "#6ab0d8", "#a8d8f0", "#f0a020", "w", "", ""],
+["Moneybone", "biped", "#e8e0c8", "#f4eeda", "#d8a828", "", "", ""],
+["Broccoli Guy", "biped", "#58b048", "#88d068", "#d8e048", "", "staff", ""],
+["Captain Frightbeard", "biped", "#2a2438", "#4a3a58", "#d8d0c0", "", "sword", "tophat"],
+["Spellslamzer", "golem", "#8a8a92", "#a8a8b0", "#2a2a32", "", "staff", ""],
+["Noodles", "serpent", "#68b848", "#98d878", "#2a4a8a", "", "", ""],
+["Hood Sickle", "spirit", "#1e1e28", "#34343e", "#b02828", "", "scythe", "hood"],
+["Dragon Hunter", "biped", "#e8e0d0", "#f4eede", "#c83878", "", "sword", "helm"],
+]);
+
+/* weapon meshes held in the right hand; original low-poly designs */
+function attachWeapon(built, P) {
+  const w = P.weapon;
+  if (!w || !built.rig.armR) return;
+  const arm = built.rig.armR;
+  const hy = arm.children[1] ? arm.children[1].position.y : -0.45;
+  const g = new THREE.Group();
+  g.position.set(0, hy - 0.02, 0.06);
+  const M = P.matAccent, D = P.matDark, N = P.matMain;
+  if (w === 'sword') {
+    const bl = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.72, 0.13), M);
+    bl.position.y = 0.42; g.add(bl);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 4), M);
+    tip.position.y = 0.84; g.add(tip);
+    const gd = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.1), D);
+    gd.position.y = 0.08; g.add(gd);
+    g.rotation.x = -0.5;
+  } else if (w === 'axe') {
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.8, 8), D);
+    sh.position.y = 0.34; g.add(sh);
+    const bl = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 3), M);
+    bl.rotation.z = Math.PI / 2; bl.rotation.y = Math.PI / 2;
+    bl.position.set(0.1, 0.62, 0); bl.scale.set(1, 1, 0.7); g.add(bl);
+    g.rotation.x = -0.4;
+  } else if (w === 'club') {
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.6, 8), D);
+    sh.position.y = 0.3; g.add(sh);
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), N);
+    hd.scale.set(1, 1.3, 1); hd.position.y = 0.68; g.add(hd);
+    for (let i = 0; i < 4; i++) {
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.12, 5), M);
+      const a = i * Math.PI / 2;
+      sp.position.set(Math.cos(a) * 0.16, 0.68, Math.sin(a) * 0.16);
+      sp.rotation.z = -Math.cos(a) * 1.2; sp.rotation.x = Math.sin(a) * 1.2;
+      g.add(sp);
+    }
+    g.rotation.x = -0.45;
+  } else if (w === 'bow') {
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.03, 6, 14, Math.PI * 1.2), D);
+    arc.rotation.z = Math.PI * -0.1; arc.rotation.y = Math.PI / 2;
+    arc.position.y = 0.12; g.add(arc);
+    g.rotation.x = -0.2;
+  } else if (w === 'gun' || w === 'guns') {
+    for (const sx of w === 'guns' ? [-0.09, 0.09] : [0]) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.3), D);
+      b.position.set(sx, 0.02, 0.12); g.add(b);
+      const br = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 8), M);
+      br.rotation.x = Math.PI / 2; br.position.set(sx, 0.05, 0.3); g.add(br);
+    }
+    g.rotation.x = -1.2;
+  } else if (w === 'staff') {
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.0, 8), D);
+    sh.position.y = 0.42; g.add(sh);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), M);
+    orb.position.y = 0.96; g.add(orb);
+    g.rotation.x = -0.25;
+  } else if (w === 'scythe') {
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 1.05, 8), D);
+    sh.position.y = 0.46; g.add(sh);
+    const bl = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 6, 12, Math.PI * 0.9), M);
+    bl.rotation.y = Math.PI / 2; bl.position.set(0, 0.98, 0.18);
+    bl.rotation.x = Math.PI / 2; g.add(bl);
+    g.rotation.x = -0.3;
+  } else if (w === 'spear') {
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 8), D);
+    sh.position.y = 0.4; g.add(sh);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.3, 6), M);
+    tip.position.y = 1.02; g.add(tip);
+    g.rotation.x = -0.3;
+  } else if (w === 'hammer') {
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.62, 8), D);
+    sh.position.y = 0.3; g.add(sh);
+    const hd = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.24), M);
+    hd.position.y = 0.66; g.add(hd);
+    g.rotation.x = -0.4;
+  } else if (w === 'claw') {
+    for (let i = 0; i < 3; i++) {
+      const c = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.3, 6), M);
+      const a = (i - 1) * 0.5;
+      c.position.set(Math.sin(a) * 0.09, 0.12, 0.06);
+      c.rotation.x = 0.5; c.rotation.z = -a * 0.6;
+      g.add(c);
+    }
+  } else if (w === 'shield') {
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.06, 12), M);
+    d.rotation.x = Math.PI / 2; d.position.set(0, 0.05, 0.16); g.add(d);
+    const boss = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), D);
+    boss.position.set(0, 0.05, 0.22); g.add(boss);
+  } else if (w === 'gauntlet') {
+    const ga = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), M);
+    ga.scale.set(1, 0.9, 1.1); ga.position.y = 0.04; g.add(ga);
+    for (let i = 0; i < 3; i++) {
+      const kn = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), D);
+      kn.position.set((i - 1) * 0.08, 0.04, 0.14); g.add(kn);
+    }
+  } else if (w === 'fan') {
+    const fl = new THREE.Mesh(new THREE.CircleGeometry(0.3, 10, 0, Math.PI), M);
+    fl.position.set(0, 0.1, 0.05); fl.rotation.x = -0.4; g.add(fl);
+    const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.2, 6), D);
+    hd.position.y = 0.0; g.add(hd);
+  }
+  arm.add(g);
+}
+
+/* headgear */
+function attachHat(built, P) {
+  const h = P.hat;
+  if (!h || !built.rig.head) return;
+  const head = built.rig.head;
+  const M = P.hatCol ? fighterMat(P.hatCol) : P.matAccent, D = P.matDark, N = P.matMain;
+  const g = new THREE.Group();
+  if (h === 'helm') {
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), M);
+    dome.position.y = 0.06; head.add(dome);
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.22, 0.06), M);
+    nose.position.set(0, 0.02, 0.28); head.add(nose);
+    return void head.add(g);
+  } else if (h === 'hood') {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.5, 12), D);
+    cone.position.y = 0.28; head.add(cone);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.07, 8, 14), D);
+    rim.rotation.x = Math.PI / 2; rim.position.set(0, 0.1, 0.04); head.add(rim);
+    return;
+  } else if (h === 'cap') {
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.31, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), M);
+    dome.position.y = 0.08; head.add(dome);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 12), M);
+    brim.scale.set(1, 1, 0.7); brim.position.set(0, 0.1, 0.26); head.add(brim);
+    return;
+  } else if (h === 'crown') {
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.12, 12, 1, true), M);
+    ring.position.y = 0.28; head.add(ring);
+    for (let i = 0; i < 5; i++) {
+      const a = i / 5 * Math.PI * 2;
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 5), M);
+      sp.position.set(Math.cos(a) * 0.24, 0.4, Math.sin(a) * 0.24);
+      head.add(sp);
+    }
+    return;
+  } else if (h === 'tophat') {
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.03, 14), D);
+    brim.position.y = 0.26; head.add(brim);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.34, 12), D);
+    top.position.y = 0.44; head.add(top);
+    return;
+  } else if (h === 'antenna') {
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 6), D);
+    st.position.y = 0.4; head.add(st);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), M);
+    tip.position.y = 0.56; head.add(tip);
+    return;
+  } else if (h === 'band') {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.045, 8, 16), M);
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.14; head.add(ring);
+    return;
+  }
+  head.add(g);
+}
+
 function buildProceduralFighter(fighter) {
   const el = fighter.el;
   const seed = hashStr(fighter.name + '|' + el + '|' + ((fighter.fig && fighter.fig.game) || ''));
   const rng = mulberry32(seed);
+  const spec = CHAR_SPEC[fighter.name] || null;
   const plans = PLAN_BY_ELEMENT[el] || PLAN_BY_ELEMENT.Fire;
-  const plan = (arguments[1] && PLANS_ALL[arguments[1]]) ? arguments[1] : plans[Math.floor(rng() * plans.length)];
-  const base = new THREE.Color(ELEMS[el].color);
+  const plan = spec ? spec.plan : ((arguments[1] && PLANS_ALL[arguments[1]]) ? arguments[1] : plans[Math.floor(rng() * plans.length)]);
+  const base = new THREE.Color(spec ? spec.main : ELEMS[el].color);
   const hsl = { h: 0, s: 0, l: 0 };
   base.getHSL(hsl);
-  const mainCol = base.clone().offsetHSL((rng() - 0.5) * 0.07, 0, (rng() - 0.5) * 0.14);
-  const bellyCol = base.clone().offsetHSL((rng() - 0.5) * 0.05, -0.18, 0.2);
-  const accentCol = new THREE.Color().setHSL((hsl.h + 0.42 + rng() * 0.16) % 1, 0.72, 0.56);
-  const darkCol = base.clone().offsetHSL(0, 0.08, -0.26);
+  const mainCol = spec ? new THREE.Color(spec.main) : base.clone().offsetHSL((rng() - 0.5) * 0.07, 0, (rng() - 0.5) * 0.14);
+  const bellyCol = spec ? new THREE.Color(spec.belly) : base.clone().offsetHSL((rng() - 0.5) * 0.05, -0.18, 0.2);
+  const accentCol = spec ? new THREE.Color(spec.accent) : new THREE.Color().setHSL((hsl.h + 0.42 + rng() * 0.16) % 1, 0.72, 0.56);
+  const darkCol = mainCol.clone().offsetHSL(0, 0.08, -0.26);
+  const sp = spec ? spec.parts : '';
   const P = {
     rng, plan, mainCol, accentCol,
     matMain: fighterMat(mainCol),
     matBelly: fighterMat(bellyCol, { roughness: 0.6 }),
     matAccent: fighterMat(accentCol, { metalness: 0.35, roughness: 0.3 }),
     matDark: fighterMat(darkCol, { roughness: 0.55 }),
-    eyeGlow: rng() < 0.3,
-    wings: rng() < 0.3,
-    horns: rng() < 0.45,
-    crest: rng() < 0.5,
-    tail: rng() < 0.6,
-    spikes: rng() < 0.4,
-    pads: rng() < 0.5,
-    ears: rng() < 0.4,
+    eyeGlow: spec ? /g/.test(sp) : rng() < 0.3,
+    wings: spec ? /w/.test(sp) : rng() < 0.3,
+    horns: spec ? /h/.test(sp) : rng() < 0.45,
+    crest: spec ? /c/.test(sp) : rng() < 0.5,
+    tail: spec ? /t/.test(sp) : rng() < 0.6,
+    spikes: spec ? /s/.test(sp) : rng() < 0.4,
+    pads: spec ? /p/.test(sp) : rng() < 0.5,
+    ears: spec ? /e/.test(sp) : rng() < 0.4,
+    weapon: spec ? spec.weapon : '',
+    hat: spec ? spec.hat : '',
+    hatCol: spec ? spec.hatCol : '',
   };
   const built = PLANS_ALL[plan](P);
+  attachWeapon(built, P);
+  attachHat(built, P);
   // big readable head, vinyl-toy proportions
   if (built.rig.head) built.rig.head.scale.setScalar(1.2);
   // normalise every plan to the same standing height so figures match on their bases
@@ -1774,7 +2350,7 @@ function buildProceduralFighter(fighter) {
   built.group.traverse(o => { if (o.isMesh) o.castShadow = true; });
   return built;
 }
-const PLANS_ALL = { biped: planBiped, beast: planBeast, flyer: planFlyer, golem: planGolem, robot: planRobot, spirit: planSpirit, serpent: planSerpent };
+const PLANS_ALL = { biped: planBiped, beast: planBeast, unidragon: planUnidragon, flyer: planFlyer, golem: planGolem, robot: planRobot, spirit: planSpirit, serpent: planSerpent };
 
 /* dev check: line up one of each body plan for a turntable screenshot */
 function showTurntable() {
@@ -1848,13 +2424,30 @@ function parseGLB(buf) {
   });
 }
 
+/* one-time probe: if assets/models/ doesn't exist on the server, skip the
+   per-figure .glb fetches instead of spamming 404s */
+let _modelsDirOk = null;
+async function modelsDirAvailable() {
+  if (location.protocol === 'file:') return false;
+  if (_modelsDirOk === null) {
+    _modelsDirOk = await new Promise(res => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', 'assets/models/', true);
+      xhr.onload = () => res(xhr.status === 200);
+      xhr.onerror = () => res(false);
+      xhr.send();
+    });
+  }
+  return _modelsDirOk;
+}
+
 async function getModelFor(name) {
   const slug = slugify(name);
   if (MODEL_CACHE.has(slug)) return MODEL_CACHE.get(slug);
   let gltf = null;
   const buf = await idbGet(slug);
   if (buf) { try { gltf = await parseGLB(buf); } catch (e) { gltf = null; /* corrupt stored model — fall back */ } }
-  if (!gltf && location.protocol !== 'file:') {
+  if (!gltf && await modelsDirAvailable()) {
     gltf = await new Promise(res => {
       const xhr = new XMLHttpRequest();
       xhr.open('GET', 'assets/models/' + slug + '.glb', true);
@@ -1937,26 +2530,46 @@ function slowmo(scale, ms) {
   arena.timeScale = scale;
   setTimeout(() => { arena.timeScale = 1; }, ms);
 }
+/* keep attack cams safe: no fighter projected over 70% of viewport height, nothing through the near plane */
+function clampAttackCam(pos, look) {
+  const sc = arena.camera.clone();
+  const dir = pos.clone().sub(look).normalize();
+  for (let i = 0; i < 8; i++) {
+    sc.position.copy(pos);
+    sc.lookAt(look);
+    sc.updateMatrixWorld();
+    let worst = 0;
+    for (const grp of arena.fighters) {
+      if (!grp.visible || !grp.userData.fighter) continue;
+      const r = projectBox(grp, sc);
+      worst = Math.max(worst, r.h / window.innerHeight);
+    }
+    if (worst <= 0.7) break;
+    pos.addScaledVector(dir, 0.7);
+  }
+  return pos;
+}
 function camAttacker(grp) {
   const p = grp.position, side = p.x < 0 ? 1 : -1;
-  camShot(new THREE.Vector3(p.x * 0.5 + side * 1.4, 2.9, p.z + 5.6),
-          new THREE.Vector3(p.x, 1.5, p.z), 0.09);
+  camShot(clampAttackCam(new THREE.Vector3(p.x * 0.5 + side * 1.4, 3.1, p.z + 6.6),
+          new THREE.Vector3(p.x, 1.5, p.z)), new THREE.Vector3(p.x, 1.5, p.z), 0.09);
 }
 function camHit(grp) {
   const p = grp.position;
-  camShot(new THREE.Vector3(p.x * 0.62, 2.1, p.z + 3.8),
-          new THREE.Vector3(p.x, 1.25, p.z), 0.14);
+  const look = new THREE.Vector3(p.x, 1.25, p.z);
+  camShot(clampAttackCam(new THREE.Vector3(p.x * 0.62, 2.3, p.z + 5.2), look), look, 0.14);
 }
 function camKO(grp) {
   const p = grp.position;
-  camShot(new THREE.Vector3(p.x * 0.55, 1.5, p.z + 3.4),
-          new THREE.Vector3(p.x, 0.8, p.z), 0.05);
+  const look = new THREE.Vector3(p.x, 0.8, p.z);
+  camShot(clampAttackCam(new THREE.Vector3(p.x * 0.55, 1.6, p.z + 4.6), look), look, 0.05);
 }
 function camVictory(grp) {
   const p = grp.position;
   camOrbitSet(5.6, 2.7, 0.5, 1.5, p.x * 0.8, p.z + 1);
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const _bbV = new THREE.Vector3(); // scratch vector for billboard updates
 let _blobTex = null;
 function blobShadowTexture() {
   if (_blobTex) return _blobTex;
@@ -1997,8 +2610,10 @@ async function createFighter3D(fighter, isAlly, slot) {
   shad.rotation.x = -Math.PI / 2; shad.position.y = 0.17;
   group.add(shad);
 
-  // the fighter itself: user .glb if supplied, otherwise original procedural creature
-  let bodyGroup = null, mixer = null, rig = null;
+  // the fighter itself: user .glb first, then the genuine figure render
+  // (assets/figures/*.png as a textured billboard plane), then the
+  // procedural vinyl-toy body as a last resort
+  let bodyGroup = null, mixer = null, rig = null, billboard = null;
   try {
     const model = await getModelFor(fighter.name);
     if (model) {
@@ -2006,6 +2621,31 @@ async function createFighter3D(fighter, isAlly, slot) {
       bodyGroup = inst.group; mixer = inst.mixer;
     }
   } catch (e) {}
+  if (!bodyGroup) {
+    try {
+      const img = await figureArt(fighter.name);
+      if (img && img.width) {
+        let tex = await figureTex3D(fighter.name);
+        if (!tex) {
+          const cv = document.createElement('canvas');
+          cv.width = img.width; cv.height = img.height;
+          cv.getContext('2d').drawImage(img, 0, 0);
+          tex = new THREE.CanvasTexture(cv);
+        }
+        tex.anisotropy = 4;
+        tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+        const ih = 2.35 * scale, aspect = img.width / img.height;
+        const iw = Math.min(ih * aspect, 2.6 * scale);
+        const plane = new THREE.Mesh(
+          new THREE.PlaneGeometry(iw, iw / aspect),
+          new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.15, roughness: 0.8, side: THREE.DoubleSide }));
+        plane.position.y = (iw / aspect) / 2 + 0.02;
+        bodyGroup = new THREE.Group();
+        bodyGroup.add(plane);
+        billboard = plane;
+      }
+    } catch (e) {}
+  }
   if (!bodyGroup) {
     const built = buildProceduralFighter(fighter);
     bodyGroup = built.group; rig = built.rig;
@@ -2022,7 +2662,7 @@ async function createFighter3D(fighter, isAlly, slot) {
       flashMeshes.push({ mesh: o, base: o.material.emissive ? o.material.emissive.clone() : null });
   });
   group.userData = {
-    fighter, isAlly, slot, bodyGroup, mixer, rig, ring,
+    fighter, isAlly, slot, bodyGroup, mixer, rig, ring, billboard,
     bobPhase: Math.random() * 6, active: false, fainted: false, revealed: false,
     baseY: bodyGroup.position.y, anim: null, flashMeshes, yaw: 0, targetYaw: 0,
     hover: rig && rig.plan === 'spirit' ? 0.22 : 0,
@@ -2065,27 +2705,113 @@ async function enterBattle3D() {
   await playBattleIntro();
 }
 
+/* free band between the top HP cards and the bottom command panel, in px */
+function uiBand() {
+  const h = window.innerHeight;
+  const plates = Array.from(document.querySelectorAll('.plate')).map(p => p.getBoundingClientRect());
+  const cmd = document.getElementById('battleCmd');
+  const topPx = plates.length ? Math.max.apply(null, plates.map(r => r.bottom)) : (h < 500 ? 56 : 96);
+  const botPx = cmd ? cmd.getBoundingClientRect().top : h - 80;
+  return { topPx: topPx, botPx: Math.max(topPx + 60, botPx), h: h, w: window.innerWidth };
+}
+/* screen-pixel rect of a fighter group's bounding box (model + pedestal) */
+function projectBox(grp, camOverride) {
+  const box = fighterBoxSafe(grp);
+  const cam = camOverride || arena.camera;
+  const w = window.innerWidth, h = window.innerHeight;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < 8; i++) {
+    v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(cam);
+    const px = (v.x * 0.5 + 0.5) * w, py = (-v.y * 0.5 + 0.5) * h;
+    if (px < x0) x0 = px; if (px > x1) x1 = px;
+    if (py < y0) y0 = py; if (py > y1) y1 = py;
+  }
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+/* formation half-gap: as wide as the fit allows so both fighters stay fully on screen */
+function formNX() {
+  const cam = arena.camera;
+  const halfFov = Math.tan(cam.fov * Math.PI / 360);
+  const avail = (arena.fitD || 6) * cam.aspect * halfFov;  // half visible width at the fighters' plane
+  return Math.min(1.9, Math.max(0.45, avail * 0.99 - 0.905));
+}
+/* fighter bounding box, with a sane fallback if a mid-animation matrix ever goes NaN */
+function fighterBoxSafe(grp) {
+  let box = new THREE.Box3().setFromObject(grp);
+  if (box.isEmpty() || !isFinite(box.min.x) || !isFinite(box.max.y)) {
+    const c = new THREE.Vector3(grp.position.x, 1.05, grp.position.z);
+    box = new THREE.Box3().setFromCenterAndSize(c, new THREE.Vector3(1.5, 2.1, 1.5));
+  }
+  return box;
+}
 function battleCam() {
   arena.mode = 'battle';
   const cam = arena.camera;
   const aspect = cam.aspect;
   const halfFov = Math.tan(cam.fov * Math.PI / 360);
-  // visible band between the top HP cards and the bottom command panel
-  const cmd = document.getElementById('battleCmd');
-  const h = window.innerHeight;
-  const topPx = h < 500 ? 56 : 96;
-  const botPx = cmd ? Math.max(80, h - cmd.getBoundingClientRect().top) + 10 : h * 0.35;
-  const centerFrac = (topPx / h + 1 - botPx / h) / 2;   // band centre, from top
+  const band = uiBand();
+  const bandFrac = Math.max(0.2, (band.botPx - band.topPx) / band.h);
+  const centerFrac = (band.topPx + band.botPx) / 2 / band.h;   // band centre, from top
   const ndcY = 1 - 2 * centerFrac;                      // + = above screen centre
-  const FIG_H = 2.25;
-  // portrait phones view the pair diagonally so both fit the narrow frame
-  const diag = aspect < 0.8;
-  const d = diag ? 7.0 : Math.max(6.0, 2.3 / (aspect * halfFov));
-  const yLook = 1.05;
-  const yCam = yLook - ndcY * d * halfFov;
-  if (diag) camShot(new THREE.Vector3(d * 0.7, yCam, d * 0.7), new THREE.Vector3(0, yLook, 0), 0.05);
-  else camShot(new THREE.Vector3(0, yCam, d), new THREE.Vector3(0, yLook, 0), 0.05);
+  // union box of the two active fighters (pedestals included)
+  let box = null;
+  for (const g of [activeGroup3D(true), activeGroup3D(false)]) {
+    if (!g || !g.visible) continue;
+    const b = fighterBoxSafe(g);
+    box = box ? box.union(b) : b;
+  }
+  if (!box) { camShot(new THREE.Vector3(0, 1.2, 6), new THREE.Vector3(0, 0.8, 0), 0.05); return; }
+  const Hw = Math.max(0.6, box.max.y - box.min.y);
+  const Ww = Math.max(0.6, box.max.x - box.min.x);
+  // vertical fit: fighters fill 40% of the free band; horizontal fit: whole stance on screen
+  const dV = Hw / (0.40 * 2 * halfFov * bandFrac);
+  const dH = Ww / (2 * aspect * halfFov);
+  const d = Math.max(dV, dH, 2.6);
+  arena.fitD = d;
+  const cy = (box.max.y + box.min.y) / 2;
+  const yLook = cy - ndcY * d * halfFov;                // centre the stance in the free band
+  const yCam = Math.max(0.8, yLook);                    // never dip under the pitch
+  camShot(new THREE.Vector3(0, yCam, d), new THREE.Vector3(0, yLook, 0), 0.05);
 }
+/* headless-test hook: framing requirements for the default battle view */
+function __frameCheck() {
+  const band = uiBand();
+  const bandH = band.botPx - band.topPx;
+  const out = { band: band, fighters: [], pass: true, issues: [] };
+  for (const grp of [activeGroup3D(true), activeGroup3D(false)]) {
+    if (!grp) { out.pass = false; out.issues.push('missing active fighter'); continue; }
+    const r = projectBox(grp);
+    const frac = r.h / bandH;
+    const inView = r.x >= -1 && r.y >= -1 && r.x + r.w <= band.w + 1 && r.y + r.h <= band.h + 1;
+    const noPanel = r.y + r.h <= band.botPx + 1;
+    const noCards = r.y >= band.topPx - 1;
+    const sizeOk = frac >= 0.25 && frac <= 0.45;
+    out.fighters.push({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h),
+      frac: +frac.toFixed(3), inView: inView, noPanel: noPanel, noCards: noCards, sizeOk: sizeOk });
+    if (!inView) { out.pass = false; out.issues.push('fighter box outside viewport'); }
+    if (!noPanel) { out.pass = false; out.issues.push('fighter box overlaps bottom panel'); }
+    if (!noCards) { out.pass = false; out.issues.push('fighter box overlaps HP cards'); }
+    if (!sizeOk) { out.pass = false; out.issues.push('fighter height ' + Math.round(frac * 100) + '% of free band (want 25-45%)'); }
+  }
+  return out;
+}
+window.__frameCheck = __frameCheck;
+/* headless-test hook: worst fighter projection + near-plane clearance during attack cams */
+window.__camProbe = function () {
+  const cam = arena.camera;
+  let worst = 0, near = 1e9;
+  for (const grp of arena.fighters) {
+    if (!grp.visible || !grp.userData.fighter) continue;
+    const r = projectBox(grp);
+    worst = Math.max(worst, r.h / window.innerHeight);
+    const box = fighterBoxSafe(grp);
+    const c = box.getCenter(new THREE.Vector3());
+    const rad = box.getSize(new THREE.Vector3()).length() / 2;
+    near = Math.min(near, cam.position.distanceTo(c) - rad);
+  }
+  return { worst: +worst.toFixed(3), near: +near.toFixed(2), nearPlane: cam.near };
+};
 function menuCam() {
   arena.mode = 'menu';
   for (const g of menuFigures) g.visible = true;
@@ -2124,15 +2850,17 @@ function dropInFighter(grp) {
 }
 
 async function playBattleIntro() {
+  const b = battle; // the battle this intro belongs to; may be torn down mid-way
   battle.busy = true;
   arena.mode = 'intro';
   camOrbitSet(24, 15, 0.45, 2.5);
   document.getElementById('introWrap').classList.add('show');
   Snd.beam();
   await sleep(1900);
+  if (battle !== b) return; // user left the battle screen during the intro
   const entries = [];
-  battle.allies.forEach((f, i) => entries.push({ f, isAlly: true, i }));
-  battle.foes.forEach((f, i) => entries.push({ f, isAlly: false, i }));
+  b.allies.forEach((f, i) => entries.push({ f, isAlly: true, i }));
+  b.foes.forEach((f, i) => entries.push({ f, isAlly: false, i }));
   for (const e of entries) {
     const grp = arena.fighters.find(g => g.userData.fighter === e.f);
     if (!grp) continue;
@@ -2152,6 +2880,7 @@ async function playBattleIntro() {
   await sleep(1150);
   document.getElementById('introWrap').classList.remove('show');
   battleCam();
+  if (battle !== b) return;
   battle.busy = false;
   renderBattle();
 }
@@ -2221,7 +2950,8 @@ function activeGroup3D(isAlly) {
 
 function syncBattle3D() {
   if (!battle) return;
-  // reposition bench/active + faint states
+  // reposition bench/active + faint states (narrow portrait screens use a tighter stance)
+  const NX = formNX();
   battle.allies.forEach((f, i) => {
     const grp = arena.fighters.find(g => g.userData.fighter === f);
     if (!grp) return;
@@ -2238,10 +2968,10 @@ function syncBattle3D() {
     }
     if (benchIdx >= 0) {
       // bench figures stand further back and slightly smaller so the active pair owns the middle
-      grp.position.set(-(2.2 + benchIdx * 2.2), 0, 0.8 - (benchIdx + 1) * 2.6);
+      grp.position.set(-(NX + 0.4 + benchIdx * 1.8), 0, 0.8 - (benchIdx + 1) * 2.6);
       grp.scale.setScalar(0.85);
     } else {
-      grp.position.set(-1.9, 0, 0.8);
+      grp.position.set(-NX, 0, 0.8);
       grp.scale.setScalar(1);
     }
     ud.homeX = grp.position.x;
@@ -2258,10 +2988,10 @@ function syncBattle3D() {
     if (f.fainted) { if (!ud.anim) poseKO(ud, -1); }
     else { ud.bodyGroup.rotation.z = 0; ud.bodyGroup.position.y = ud.baseY||0; }
     if (benchIdx >= 0) {
-      grp.position.set(2.2 + benchIdx * 2.2, 0, 0.8 - (benchIdx + 1) * 2.6);
+      grp.position.set(NX + 0.4 + benchIdx * 1.8, 0, 0.8 - (benchIdx + 1) * 2.6);
       grp.scale.setScalar(0.85);
     } else {
-      grp.position.set(1.9, 0, 0.8);
+      grp.position.set(NX, 0, 0.8);
       grp.scale.setScalar(1);
     }
     ud.homeX = grp.position.x;
@@ -2387,6 +3117,14 @@ function advanceFighterAnim(grp, dt) {
   if (!body) return;
   const a = ud.anim;
 
+  // art billboards stay camera-facing even though the figure itself turns to
+  // face its opponent (otherwise the plane shows edge-on to the camera)
+  if (ud.billboard) {
+    ud.billboard.getWorldPosition(_bbV);
+    const camYaw = Math.atan2(arena.camera.position.x - _bbV.x, arena.camera.position.z - _bbV.z);
+    ud.billboard.rotation.y = camYaw - grp.rotation.y;
+  }
+
   // white damage flash decay (runs in every phase)
   if (ud.flashT !== undefined && ud.flashT >= 0) {
     ud.flashT += dt;
@@ -2509,6 +3247,9 @@ function advanceFighterAnim(grp, dt) {
 function playAttackSequence(attGrp, defGrp, move, impactFn, koFn) {
   const style = moveStyle(move.name, move.type);
   const a = startAttackAnim(attGrp, move);
+  // lunge dashes at the target (never past it, never toward the camera)
+  const gap = Math.abs(defGrp.position.x - attGrp.position.x);
+  a.reach = Math.max(0.5, Math.min(a.reach, gap - 0.9));
   const wu = a.windup;
   const contactAt = wu + Math.min(a.lungeDur, style === 'shoot' ? 0.16 : style === 'charge' ? 0.28 : 0.2);
   setTimeout(() => {
@@ -2588,9 +3329,10 @@ function updateTags() {
   const put = (el, isAlly) => {
     const grp = activeGroup3D(isAlly);
     if (!grp || !grp.visible || grp.userData.fainted) { el.style.display = 'none'; return; }
-    const v = new THREE.Vector3(grp.position.x, 2.8, grp.position.z).project(arena.camera);
-    const x = Math.min(w - 74, Math.max(74, (v.x * 0.5 + 0.5) * w));
-    const y = Math.min(h - 300, Math.max(96, (-v.y * 0.5 + 0.5) * h));
+    // sit just above the fighter's projected bounding box, clamped on-screen
+    const r = projectBox(grp);
+    const x = Math.min(w - 74, Math.max(74, r.x + r.w / 2));
+    const y = Math.min(h - 40, Math.max(30, r.y - 8));
     el.style.display = 'block';
     el.style.left = x + 'px';
     el.style.top = y + 'px';
@@ -2927,12 +3669,16 @@ function beginBattle() {
 }
 
 function activeAlly() {
-  while (battle.ai < battle.allies.length && battle.allies[battle.ai].fainted) battle.ai++;
-  return battle.allies[battle.ai] || null;
+  if (battle.allies[battle.ai] && !battle.allies[battle.ai].fainted) return battle.allies[battle.ai];
+  const i = battle.allies.findIndex(f => !f.fainted);
+  if (i >= 0) battle.ai = i;
+  return battle.allies[i] || null;
 }
 function activeFoe() {
-  while (battle.bi < battle.foes.length && battle.foes[battle.bi].fainted) battle.bi++;
-  return battle.foes[battle.bi] || null;
+  if (battle.foes[battle.bi] && !battle.foes[battle.bi].fainted) return battle.foes[battle.bi];
+  const i = battle.foes.findIndex(f => !f.fainted);
+  if (i >= 0) battle.bi = i;
+  return battle.foes[i] || null;
 }
 
 function logB(html) {
@@ -3115,7 +3861,24 @@ function enemyTurn(freeHit) {
 function checkEnd() {
   const alliesAlive = battle.allies.some(f => !f.fainted);
   const foesAlive = battle.foes.some(f => !f.fainted);
-  if (alliesAlive && foesAlive) return false;
+  if (alliesAlive && foesAlive) {
+    // auto-send the next survivor when the active figure is KO'd
+    const act = activeAlly();
+    if (act && act.fainted) {
+      const i = battle.allies.findIndex(f => !f.fainted);
+      if (i >= 0 && i !== battle.ai) {
+        battle.ai = i;
+        syncBattle3D(); renderBattle();
+        say(`⚡ ${battle.allies[i].name} jumps into the fight!`);
+      }
+    }
+    const afoe = activeFoe();
+    if (afoe && afoe.fainted) {
+      const i = battle.foes.findIndex(f => !f.fainted);
+      if (i >= 0 && i !== battle.bi) { battle.bi = i; syncBattle3D(); renderBattle(); }
+    }
+    return false;
+  }
   battle.over = true;
   const won = foesAlive === false;
   renderBattle();

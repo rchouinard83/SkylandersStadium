@@ -13,8 +13,9 @@ Open `Skylanders-Stadium-3D.html` in Chrome or Edge (double-click it, or drag it
 
 ## The fighters
 
-- Every figure is built as an **original procedural 3D model** from three.js geometry: seven articulated body plans (biped hero, quadruped beast, winged flyer, chunky golem, gadget robot, floating spirit, coiled serpent) with heads, arms, legs, tails, wings and horns.
-- Body plan, colours, eyes, glow, wings and accessories are chosen deterministically from the figure's **element, game series and name**, so all ~220 figures look distinct and consistent every time.
+- Every figure appears with its **genuine Skylanders figure render** from `assets/figures/*.png` — 206 renders covering all 223 roster entries (variants, Swap Force tops/bottoms, traps and SuperChargers included). The same art is used on roster cards, team slots and in the 3D arena, where it stands as a camera-facing textured billboard on the figure's element pedestal.
+- `assets/art_data.js` embeds the whole set as base64 webp so the art still loads from `file://`, where browsers block local fetches.
+- Figures with no render fall back to an **original procedural 3D model** from three.js geometry: eight articulated body plans (biped hero, quadruped beast, unicorn dragon, winged flyer, chunky golem, gadget robot, floating spirit, coiled serpent). Each of the 130 unique figures has a **hand-checked character spec** — body plan, colours, horns, wings, tails, spikes, signature weapons and hats/helms taken from the official Skylanders wiki renders.
 - Fighters **breathe and sway while idle**, wind up and lunge per move type (melee / projectile / magic), flinch when hit, topple over when KO'd and hop with arms up on victory.
 - Glossy clearcoat "toy plastic" finish, element-coloured pedestal discs and floating name/HP/ult bars.
 
@@ -26,7 +27,7 @@ Open `Skylanders-Stadium-3D.html` in Chrome or Edge (double-click it, or drag it
 
 ### Roster thumbnails
 
-Every roster card and team slot shows a small live 3D render of that figure's arena model (procedural or your supplied `.glb`). Renders are generated in the background when a card first appears, so the grid fills in quickly without blocking play.
+Every roster card and team slot shows the figure's **genuine Skylanders render** (the same art used in the arena). If a render is ever missing, the card falls back to a small live 3D render of the procedural arena model, generated in the background when the card first appears, so the grid fills in quickly without blocking play.
 
 ## Portal of Power (real figures)
 
@@ -49,8 +50,8 @@ The tag decoder reads the standard layout: serial (u32 LE @0x00), charID (24-bit
 ## Battles
 
 - Your team has 3 slots; each figure has its own HP, two basic attacks, a special (costs energy ⚡) and a chargeable **Ultimate**.
-- **Elements** — 10 elements (Fire, Water, Air, Earth, Tech, Life, Undead, Magic, Light, Dark) in a rock-paper-scissors chart: ×2 damage when strong against, ×½ when resisted. Popups announce SUPER EFFECTIVE / NOT VERY EFFECTIVE hits.
-- **Swap** mid-battle to bring in a fitter figure (the enemy gets one free hit).
+- **Elements** — 10 elements (Fire, Water, Air, Earth, Tech, Life, Undead, Magic, Light, Dark) in a rock-paper-scissors chart: ×2 damage when strong against, ×½ when resisted. Popups announce "⚡ ELEMENT ADVANTAGE ×2!" / "🛡 RESISTED ×½" hits.
+- **Swap** mid-battle to bring in a fitter figure (the enemy gets one free hit); if a figure is KO'd, the next survivor jumps into the fight automatically.
 - Enemy AI uses specials when it has energy and unleashes ultimates when charged.
 
 ## Presentation
